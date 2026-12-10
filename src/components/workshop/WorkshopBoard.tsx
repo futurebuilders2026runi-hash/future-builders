@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 import { dirFor, type Locale } from "@/content/config";
 import { workshopBoardCopy, workshopBoardTitle, type poolNoteCopy, type WorkshopBoardCopy } from "@/content/workshop-board";
 import {
-  TEAM_SIZE, editKeyPattern,
+  TEAM_SIZE, editKeyPattern, normalizeBoardName,
   type BoardMutation, type BoardMutationError, type BoardNote, type BoardNoteFields,
   type BoardParticipant, type WorkshopBoard as BoardData,
   type BoardProfile,
@@ -36,6 +36,29 @@ function browserEditKey() {
 
 const isFull = (note: BoardNote) => note.members.length + 1 === TEAM_SIZE;
 const isOpen = (note: BoardNote) => note.openToTeam && !isFull(note);
+
+type RosterPerson = { name: string; detail: string; noteId?: string };
+
+function peopleLookingForTeam(openNotes: BoardNote[], unteamed: BoardParticipant[], copy: WorkshopBoardCopy) {
+  const roster = new Map<string, RosterPerson>();
+  for (const note of openNotes) {
+    for (const { name } of [note, ...note.members]) {
+      const key = normalizeBoardName(name);
+      if (!roster.has(key)) roster.set(key, { name, noteId: note.id, detail: note.title });
+    }
+  }
+  for (const person of unteamed) {
+    const key = normalizeBoardName(person.name);
+    if (!roster.has(key)) {
+      roster.set(key, {
+        name: person.name,
+        noteId: person.noteId,
+        detail: [person.program, copy.years[person.year]].filter(Boolean).join(" · "),
+      });
+    }
+  }
+  return [...roster.values()];
+}
 
 function matchesFilter(note: BoardNote, filter: Filter) {
   if (filter === "all") return true;
@@ -82,13 +105,14 @@ function NoteCard({ note, copy, onOpen }: { note: BoardNote; copy: WorkshopBoard
 }
 
 function PeopleList({
-  people, locale, copy, onOpen, onJoin,
+  people, locale, copy, onOpen, onJoin, canEditProfile,
 }: {
-  people: BoardParticipant[];
+  people: RosterPerson[];
   locale: Locale;
   copy: WorkshopBoardCopy;
   onOpen: (id: string) => void;
   onJoin: () => void;
+  canEditProfile: boolean;
 }) {
   const [query, setQuery] = useState("");
   const list = people
@@ -99,7 +123,7 @@ function PeopleList({
     <>
       <p className={styles.rosterHint}>{copy.rosterHint}</p>
       <button type="button" className={`btn btn-ghost ${styles.rosterJoin}`} onClick={onJoin}>
-        {people.some((person) => person.editable) ? copy.editProfile : copy.joinRoster}
+        {canEditProfile ? copy.editProfile : copy.joinRoster}
       </button>
       <input className={styles.search} type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label={copy.searchPeople} placeholder={copy.searchPeople} />
       {list.length === 0 ? (
@@ -107,19 +131,18 @@ function PeopleList({
       ) : (
         <ul className={styles.peopleList}>
           {list.map((person) => {
-            const info = [person.program, copy.years[person.year]].filter(Boolean).join(" · ");
             const content = (
               <>
                 <span className={styles.avatar} aria-hidden>{initials(person.name)}</span>
                 <span className={styles.personInfo}>
                   <strong><bdi>{person.name}</bdi></strong>
-                  <small>{info}</small>
+                  {person.detail && <small><bdi>{person.detail}</bdi></small>}
                 </span>
               </>
             );
             const noteId = person.noteId;
             return (
-              <li key={person.id}>
+              <li key={person.name}>
                 {noteId ? (
                   <button type="button" className={styles.personRow} onClick={() => onOpen(noteId)}>
                     {content}<span className={styles.personLink}>{copy.hasNote}</span>
@@ -233,8 +256,10 @@ export function WorkshopBoard({ locale, poolIdeas }: {
     const idea = note.poolIdea ? poolIdeas[note.poolIdea] : undefined;
     return idea ? { ...note, ...idea } : note;
   });
-  const people = board?.unteamed ?? [];
-  const myProfile = people.find((person) => person.editable);
+  const unteamed = board?.unteamed ?? [];
+  const myProfile = unteamed.find((person) => person.editable);
+  const openNotes = notes.filter(isOpen);
+  const roster = peopleLookingForTeam(openNotes, unteamed, copy);
   const visibleNotes = notes.filter((note) => matchesFilter(note, filter));
   const selected = notes.find((note) => note.id === selection);
   const hasNotes = visibleNotes.length > 0;
@@ -339,10 +364,10 @@ export function WorkshopBoard({ locale, poolIdeas }: {
     event.currentTarget.scrollTo(left + x - event.clientX, top + y - event.clientY);
   }
 
-  const rosterNumber = board ? people.length : "–";
+  const rosterNumber = board ? roster.length : "–";
   const summaries = [
     { value: notes.length, label: copy.ideaCount },
-    { value: notes.filter(isOpen).length, label: copy.openCount },
+    { value: openNotes.length, label: copy.openCount },
     { value: notes.filter(isFull).length, label: copy.fullCount },
   ];
 
@@ -431,7 +456,7 @@ export function WorkshopBoard({ locale, poolIdeas }: {
 
           <aside className={styles.roster} dir={direction} aria-labelledby="workshop-roster">
             <div className={styles.rosterTitle}><h2 id="workshop-roster">{copy.roster}</h2><span>{rosterNumber}</span></div>
-            {board ? <PeopleList people={people} locale={locale} copy={copy} onOpen={openNote} onJoin={startProfile} /> : <p className={styles.rosterHint}>{loadError ? copy.unavailable : copy.loading}</p>}
+            {board ? <PeopleList people={roster} locale={locale} copy={copy} onOpen={openNote} onJoin={startProfile} canEditProfile={!!myProfile} /> : <p className={styles.rosterHint}>{loadError ? copy.unavailable : copy.loading}</p>}
           </aside>
         </div>
 
@@ -447,7 +472,7 @@ export function WorkshopBoard({ locale, poolIdeas }: {
 
       {rosterOpen && (
         <BoardDialog key="roster" title={copy.roster} closeLabel={copy.close} onClose={() => setRosterOpen(false)} roster>
-          {board ? <PeopleList people={people} locale={locale} copy={copy} onOpen={openNote} onJoin={startProfile} /> : <p>{loadError ? copy.unavailable : copy.loading}</p>}
+          {board ? <PeopleList people={roster} locale={locale} copy={copy} onOpen={openNote} onJoin={startProfile} canEditProfile={!!myProfile} /> : <p>{loadError ? copy.unavailable : copy.loading}</p>}
         </BoardDialog>
       )}
 
@@ -478,7 +503,7 @@ export function WorkshopBoard({ locale, poolIdeas }: {
 
       {editor && (
         <BoardDialog key="editor" title={editor.note ? copy.edit : copy.add} closeLabel={copy.close} onClose={() => { if (!busy) setEditor(undefined); }}>
-          <BoardNoteForm copy={copy} note={editor.note} profile={myProfile} unteamed={people} busy={busy} onSave={saveNote} onCancel={() => setEditor(undefined)} />
+          <BoardNoteForm copy={copy} note={editor.note} profile={myProfile} unteamed={unteamed} busy={busy} onSave={saveNote} onCancel={() => setEditor(undefined)} />
         </BoardDialog>
       )}
 
