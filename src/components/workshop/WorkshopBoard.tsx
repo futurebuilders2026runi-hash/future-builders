@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { dirFor, type Locale } from "@/content/config";
 import { workshopBoardCopy, workshopBoardTitle, type poolNoteCopy, type WorkshopBoardCopy } from "@/content/workshop-board";
 import {
@@ -12,6 +12,7 @@ import {
 import { BoardDialog } from "./BoardDialog";
 import { BoardNoteForm } from "./BoardNoteForm";
 import { BoardProfileForm } from "./BoardProfileForm";
+import { useBoardZoom } from "./use-board-zoom";
 import styles from "./workshop-board.module.css";
 
 const api = "/api/workshop/board";
@@ -194,7 +195,6 @@ export function WorkshopBoard({ locale, poolIdeas }: {
   const editKey = useRef("");
   const reading = useRef(0);
   const writing = useRef(false);
-  const canvas = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
 
   const refresh = useCallback(async () => {
@@ -237,6 +237,13 @@ export function WorkshopBoard({ locale, poolIdeas }: {
   const myProfile = people.find((person) => person.editable);
   const visibleNotes = notes.filter((note) => matchesFilter(note, filter));
   const selected = notes.find((note) => note.id === selection);
+  const hasNotes = visibleNotes.length > 0;
+  const { canvas, surface, notes: noteGrid, zoom, canZoomOut, canZoomIn, zoomOut, zoomIn, resetZoom } =
+    useBoardZoom(hasNotes, direction);
+
+  useLayoutEffect(() => {
+    canvas.current?.scrollTo({ left: 0, top: 0, behavior: "instant" });
+  }, [canvas, filter]);
 
   function openNote(id: string) {
     setRosterOpen(false);
@@ -319,11 +326,6 @@ export function WorkshopBoard({ locale, poolIdeas }: {
     setNotice(profile ? copy.profileListed : copy.profileRemoved);
   }
 
-  function changeFilter(next: Filter) {
-    setFilter(next);
-    canvas.current?.scrollTo({ left: 0, top: 0 });
-  }
-
   function startDrag(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "mouse" || event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
     const area = event.currentTarget;
@@ -375,10 +377,26 @@ export function WorkshopBoard({ locale, poolIdeas }: {
                 <button type="button" className={`btn btn-primary ${styles.desktopAdd}`} onClick={() => startNote()} disabled={!board}><span aria-hidden>+</span>{copy.add}</button>
               </div>
             </div>
-            <div className={styles.filters} role="group" aria-label={copy.filters}>
-              {filterKeys.map((key) => (
-                <button type="button" aria-pressed={filter === key} key={key} onClick={() => changeFilter(key)}>{copy.filter[key]}</button>
-              ))}
+            <div className={styles.boardToolbar}>
+              <div className={styles.filters} role="group" aria-label={copy.filters}>
+                {filterKeys.map((key) => (
+                  <button type="button" aria-pressed={filter === key} key={key} onClick={() => setFilter(key)}>{copy.filter[key]}</button>
+                ))}
+              </div>
+              <div className={styles.zoomControls} role="group" aria-label={copy.zoomControls} dir="ltr">
+                <button type="button" onClick={zoomOut} disabled={!canZoomOut} aria-label={copy.zoomOut} title={copy.zoomOut}>−</button>
+                <button
+                  type="button"
+                  className={styles.zoomLevel}
+                  onClick={resetZoom}
+                  disabled={!hasNotes}
+                  aria-label={`${copy.resetZoom} (${zoom}%)`}
+                  title={copy.resetZoom}
+                >
+                  {zoom}%
+                </button>
+                <button type="button" onClick={zoomIn} disabled={!canZoomIn} aria-label={copy.zoomIn} title={copy.zoomIn}>+</button>
+              </div>
             </div>
 
             <div
@@ -386,15 +404,18 @@ export function WorkshopBoard({ locale, poolIdeas }: {
               tabIndex={0}
               role="region"
               aria-label={copy.board}
+              data-zoomable={hasNotes}
               ref={canvas}
               onPointerDown={startDrag}
               onPointerMove={moveDrag}
               onPointerUp={() => { drag.current = null; }}
               onLostPointerCapture={() => { drag.current = null; }}
             >
-              {board && visibleNotes.length > 0 ? (
-                <div className={styles.notes}>
-                  {visibleNotes.map((note) => <NoteCard key={note.id} note={note} copy={copy} onOpen={() => openNote(note.id)} />)}
+              {hasNotes ? (
+                <div className={styles.zoomSurface} ref={surface}>
+                  <div className={styles.notes} ref={noteGrid}>
+                    {visibleNotes.map((note) => <NoteCard key={note.id} note={note} copy={copy} onOpen={() => openNote(note.id)} />)}
+                  </div>
                 </div>
               ) : (
                 <div className={styles.emptyState}>
@@ -402,7 +423,7 @@ export function WorkshopBoard({ locale, poolIdeas }: {
                   <p role="status">{!board ? (loadError ? copy.unavailable : copy.loading) : filter === "all" ? copy.noBoard : copy.noMatches}</p>
                   {!board && loadError && <button type="button" className="btn btn-ghost" onClick={() => void refresh()}>{copy.retry}</button>}
                   {board && filter === "all" && <span>{copy.firstNote}</span>}
-                  {board && filter !== "all" && <button type="button" className="btn btn-ghost" onClick={() => changeFilter("all")}>{copy.showAll}</button>}
+                  {board && filter !== "all" && <button type="button" className="btn btn-ghost" onClick={() => setFilter("all")}>{copy.showAll}</button>}
                 </div>
               )}
             </div>
@@ -416,7 +437,7 @@ export function WorkshopBoard({ locale, poolIdeas }: {
 
         <div className={styles.mobileBar}>
           <button type="button" onClick={() => setRosterOpen(true)}>{copy.roster}<span>{rosterNumber}</span></button>
-          <select aria-label={copy.filters} value={filter} onChange={(event) => changeFilter(event.target.value as Filter)}>
+          <select aria-label={copy.filters} value={filter} onChange={(event) => setFilter(event.target.value as Filter)}>
             {filterKeys.map((key) => <option key={key} value={key}>{copy.filter[key]}</option>)}
           </select>
           <button type="button" className={`btn btn-primary ${styles.mobileAdd}`} onClick={() => startNote()} aria-label={copy.add} disabled={!board}>+</button>
