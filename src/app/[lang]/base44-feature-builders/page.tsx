@@ -15,6 +15,13 @@ export async function generateMetadata({
   const title = `${workshopBoardTitle} | Future Builders`;
   const description = workshopBoardCopy[lang].metadata;
   const path = `/${lang}/base44-feature-builders`;
+  const images = [{
+    url: "/events/base44-feature-builders-og.jpg",
+    width: 1320,
+    height: 1343,
+    type: "image/jpeg",
+    alt: getDict(lang).workshop.imageAlt,
+  }];
   return {
     title,
     description,
@@ -26,7 +33,13 @@ export async function generateMetadata({
       url: path,
       siteName: "Future Builders",
       locale: lang === "he" ? "he_IL" : "en_US",
-      images: [{ url: "/events/base44-workshop.jpg", width: 1000, height: 1000 }],
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images,
     },
     robots: { index: false, follow: false },
     referrer: "no-referrer",
