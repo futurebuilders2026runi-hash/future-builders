@@ -61,7 +61,10 @@ function NoteCard({ note, copy, onOpen }: { note: BoardNote; copy: WorkshopBoard
       <span className={styles.noteDescription} dir="auto">{note.description}</span>
       <span className={styles.noteAuthor}>
         <span className={styles.avatar} aria-hidden>{initials(note.name)}</span>
-        <span className={styles.authorText}><bdi>{note.name}</bdi><small><bdi>{note.school}</bdi></small></span>
+        <span className={styles.authorText}>
+          <bdi>{note.name}</bdi>
+          <small><bdi>{[note.program, copy.years[note.year]].filter(Boolean).join(" · ")}</bdi></small>
+        </span>
       </span>
       <span className={styles.noteFooter}>
         <TeamStatus note={note} copy={copy} />
@@ -97,8 +100,7 @@ function PeopleList({
       ) : (
         <ul className={styles.peopleList}>
           {list.map((person) => {
-            const year = copy.years[person.year as keyof typeof copy.years];
-            const info = [person.school, person.program, year].filter(Boolean).join(" · ");
+            const info = [person.program, copy.years[person.year]].filter(Boolean).join(" · ");
             const content = (
               <>
                 <span className={styles.avatar} aria-hidden>{initials(person.name)}</span>
@@ -139,7 +141,7 @@ function NoteDetails({ note, copy, locale }: { note: BoardNote; copy: WorkshopBo
         <span className={styles.avatar} aria-hidden>{initials(note.name)}</span>
         <div>
           <strong><bdi>{note.name}</bdi></strong>
-          <p>{[note.school, note.program, copy.years[note.year]].filter(Boolean).map((value) => <bdi key={value}>{value}</bdi>)}</p>
+          <p><bdi>{[note.program, copy.years[note.year]].filter(Boolean).join(" · ")}</bdi></p>
         </div>
       </div>
       <p className={styles.detailDescription} dir="auto">{note.description}</p>

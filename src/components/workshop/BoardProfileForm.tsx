@@ -25,7 +25,6 @@ export function BoardProfileForm({
     const data = new FormData(event.currentTarget);
     setError(await onSave({
       name: String(data.get("name") ?? ""),
-      school: String(data.get("school") ?? ""),
       program: String(data.get("program") ?? ""),
       year: String(data.get("year") ?? "") as BoardProfile["year"],
     }));
@@ -40,22 +39,18 @@ export function BoardProfileForm({
           <input name="name" required autoFocus autoComplete="name" maxLength={boardLimits.name} defaultValue={person?.name} dir="auto" />
         </label>
         <label>
-          {copy.school}
-          <input name="school" required maxLength={boardLimits.school} defaultValue={person?.school} placeholder={copy.schoolPlaceholder} dir="auto" />
+          {copy.program}
+          <input name="program" type="text" required maxLength={boardLimits.program} defaultValue={person?.program} dir="auto" />
         </label>
         <label>
           {copy.year}
-          <select name="year" required defaultValue={person?.year ?? ""}>
+          <select name="year" required defaultValue={boardYears.find((year) => year === person?.year) ?? ""}>
             <option value="" disabled>{copy.chooseYear}</option>
             {boardYears.map((year) => <option key={year} value={year}>{copy.years[year]}</option>)}
           </select>
         </label>
-        <label>
-          {copy.program}
-          <input name="program" maxLength={boardLimits.program} defaultValue={person?.program} dir="auto" />
-        </label>
       </fieldset>
-      {error && <p role="alert" className={styles.formError}>{copy.errors[error]}</p>}
+      {error && <p role="alert" className={styles.formError}>{error === "invalid" ? copy.invalidProfile : copy.errors[error]}</p>}
       <div className={styles.dialogActions}>
         <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? copy.saving : person ? copy.save : copy.joinRoster}</button>
         <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy}>{copy.cancel}</button>

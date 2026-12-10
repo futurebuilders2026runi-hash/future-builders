@@ -14,7 +14,12 @@ import {
 } from "./workshop-board-schema";
 import { WORKSHOP_ID } from "./workshop-schema";
 
-type StoredNote = Omit<BoardNote, "editable" | "phone"> & { editKeyHash: string; phone: string };
+type StoredNote = Omit<BoardNote, "editable" | "phone"> & {
+  editKeyHash: string;
+  phone: string;
+  /** Notes posted before the board switched to Reichman-only can still carry this field. */
+  school?: string;
+};
 type StoredProfile = BoardProfile & { id: string; editKeyHash: string };
 type BoardContent = { notes: StoredNote[]; profiles: StoredProfile[] };
 type BoardState = BoardContent & { revision: number };
@@ -120,7 +125,7 @@ function isVisible(note: StoredNote, assignments: Map<string, string>) {
 function toBoard({ notes, profiles }: BoardContent, editKeyHash = ""): WorkshopBoard {
   const assignments = teamAssignments(notes);
   const publicNotes = notes.flatMap((note): BoardNote[] => {
-    const { editKeyHash: ownerHash, phone, ...content } = note;
+    const { editKeyHash: ownerHash, phone, school: _school, ...content } = note;
     const editable = ownerHash === editKeyHash;
     if (!editable && !isVisible(note, assignments)) return [];
     return [{ ...content, editable, phone: editable ? phone : undefined }];
@@ -134,7 +139,6 @@ function toBoard({ notes, profiles }: BoardContent, editKeyHash = ""): WorkshopB
     .map((entry) => ({
       id: entry.id,
       name: entry.name,
-      school: entry.school,
       program: entry.program,
       year: entry.year,
       noteId: noteByParticipant.get(entry.id),
@@ -145,7 +149,6 @@ function toBoard({ notes, profiles }: BoardContent, editKeyHash = ""): WorkshopB
     unteamed.push({
       id: note.id,
       name: note.name,
-      school: note.school,
       program: note.program,
       year: note.year,
       noteId: note.id,

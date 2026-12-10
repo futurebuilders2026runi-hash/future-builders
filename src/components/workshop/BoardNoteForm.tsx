@@ -31,6 +31,7 @@ export function BoardNoteForm({ copy, note, profile, unteamed, busy, onSave, onC
 
   const options = unteamed.filter((person) => !nameExists(person.name));
   const hasSpot = members.length < TEAM_SIZE - 1;
+  const storedYear = note?.year ?? profile?.year;
 
   function addMember(member: BoardMember) {
     if (!hasSpot || !member.name.trim()) return;
@@ -49,7 +50,7 @@ export function BoardNoteForm({ copy, note, profile, unteamed, busy, onSave, onC
     const form = new FormData(event.currentTarget);
     const field = (key: string) => String(form.get(key) ?? "").trim();
     const phone = normalizeBoardPhone(field("phone"));
-    if (!phone || !field("name") || !field("school") || !field("title") || !field("description")) {
+    if (!phone || !field("name") || !field("program") || !field("title") || !field("description")) {
       setError("invalid");
       return;
     }
@@ -66,7 +67,6 @@ export function BoardNoteForm({ copy, note, profile, unteamed, busy, onSave, onC
     const failure = await onSave({
       name: field("name"),
       phone,
-      school: field("school"),
       program: field("program"),
       year: field("year") as BoardNoteFields["year"],
       title: field("title"),
@@ -111,25 +111,20 @@ export function BoardNoteForm({ copy, note, profile, unteamed, busy, onSave, onC
             <input name="phone" type="tel" autoComplete="tel" required maxLength={boardLimits.phone} defaultValue={note?.phone ? `+${note.phone}` : ""} placeholder={copy.phonePlaceholder} dir="ltr" />
           </label>
           <label>
-            {copy.school}
-            <input name="school" required maxLength={boardLimits.school} defaultValue={note?.school ?? profile?.school} placeholder={copy.schoolPlaceholder} dir="auto" />
+            {copy.program}
+            <input name="program" type="text" required maxLength={boardLimits.program} defaultValue={note?.program ?? profile?.program} dir="auto" />
           </label>
           <label>
             {copy.year}
-            <select name="year" required defaultValue={note?.year ?? profile?.year ?? ""}>
+            <select name="year" required defaultValue={boardYears.find((year) => year === storedYear) ?? ""}>
               <option value="" disabled>{copy.chooseYear}</option>
               {boardYears.map((year) => <option key={year} value={year}>{copy.years[year]}</option>)}
             </select>
           </label>
         </div>
-        <label>
-          {copy.program}
-          <input name="program" maxLength={boardLimits.program} defaultValue={note?.program ?? profile?.program} dir="auto" />
-        </label>
-
         <fieldset className={styles.teamFieldset}>
           <legend>{copy.teamLabel}</legend>
-          <p>{copy.teamOfThree} {copy.teamHint}</p>
+          <p>{copy.teamHint}</p>
           {members.length > 0 && (
             <ul className={styles.memberChips} aria-label={copy.selected}>
               {members.map((member, index) => (

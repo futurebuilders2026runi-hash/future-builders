@@ -2,11 +2,10 @@ import { z } from "zod";
 
 export const TEAM_SIZE = 3;
 export const boardStages = ["idea", "prototype"] as const;
-export const boardYears = ["1", "2", "3", "4", "5", "6", "graduate", "other"] as const;
+export const boardYears = ["1", "2", "3"] as const;
 export const editKeyPattern = /^[a-f0-9]{64}$/;
 export const boardLimits = {
   name: 100,
-  school: 120,
   program: 100,
   phone: 30,
   title: 90,
@@ -34,8 +33,7 @@ const memberSchema = z.object({
 
 const profileInputSchema = z.object({
   name: required(boardLimits.name),
-  school: required(boardLimits.school),
-  program: z.string().trim().max(boardLimits.program),
+  program: required(boardLimits.program),
   year: z.enum(boardYears),
 });
 
@@ -80,8 +78,7 @@ export type BoardParticipant = {
   id: string;
   name: string;
   program: string;
-  school: string;
-  year: string;
+  year: BoardYear;
   noteId?: string;
   fromNote?: boolean;
   editable?: boolean;
