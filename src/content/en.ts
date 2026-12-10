@@ -41,6 +41,11 @@ export const en = {
     home: "Home",
   },
 
+  instagram: {
+    follow: "Follow us on Instagram",
+    updates: "Updates on upcoming workshops and events",
+  },
+
   hero: {
     badge: "Reichman University · School of Computer Science",
     titleLead: "Build the future",

@@ -1,88 +1,120 @@
 import Link from "next/link";
-import { radarData, featuredContent } from "@/lib/radar/data";
 import type { Locale } from "@/content/config";
 import { radarCopy } from "@/content/radar";
-import { OutLink } from "./RadarCard";
+import { radarData, featuredContent } from "@/lib/radar/data";
 import { displayDate } from "@/lib/radar/domain";
+import type { News } from "@/lib/radar/schema";
+import { RadarArtwork } from "./RadarArtwork";
+import { OutLink } from "./RadarCard";
+import styles from "./radar-home.module.css";
+
+function StoryMeta({ story, locale }: { story: News; locale: Locale }) {
+  return (
+    <p className={styles.meta}>
+      <bdi>{story.sourceName}</bdi>
+      <span aria-hidden>·</span>
+      <time dateTime={story.publishedAt}>{displayDate(story.publishedAt, locale)}</time>
+    </p>
+  );
+}
 
 export async function RadarHome({ locale }: { locale: Locale }) {
   const t = radarCopy[locale];
+  const radarPath = `/${locale}/ai-radar`;
   const [data, featured] = await Promise.all([
     radarData({ kind: "news", limit: 3, lang: locale }),
     featuredContent(locale),
   ]);
+  const [lead, ...stories] = data.items.filter((item): item is News => item.kind === "news");
+  const arrow = locale === "he" ? "←" : "→";
+
   return (
-    <section
-      className="section border-y border-line bg-cloud"
-      aria-label={t.homeTitle}
-    >
+    <section className={`section ${styles.section}`} aria-labelledby="home-radar-title">
       <div className="shell">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-5">
+        <div className={styles.heading}>
           <div>
-            <p className="eyebrow">AI RADAR / FUTURE BUILDERS</p>
-            <h2 className="h2 mt-3 text-brand">{t.homeTitle}</h2>
-            <p className="mt-3 text-sm text-(--muted-fg)">{t.homeBody}</p>
+            <p className="eyebrow" lang="en">AI RADAR</p>
+            <h2 id="home-radar-title" className="h2 mt-3 text-brand">{t.homeTitle}</h2>
+            <p className={styles.intro}>{t.homeBody}</p>
           </div>
-          <Link href={`/${locale}/ai-radar`} className="btn btn-ghost">
-            {t.explore} <span aria-hidden>{locale === "he" ? "←" : "→"}</span>
+          <Link href={radarPath} className="btn btn-ghost">
+            {t.explore} <span aria-hidden>{arrow}</span>
           </Link>
         </div>
-        <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-          <div className="divide-y divide-line rounded-2xl border border-line bg-white px-5">
-            {data.items.map((item) => (
-              <article key={item.id} className="py-5">
-                <p className="mb-2 text-xs text-(--muted-fg)">
-                  {item.sourceName} · {displayDate(item.publishedAt, locale)}
-                </p>
-                <h3 className="text-base font-medium leading-7 text-brand">
-                  <Link href={`/${locale}/ai-radar/${item.kind}/${item.id}`} className="hover:text-accent">
-                    {item.title[locale]}
-                  </Link>
-                </h3>
-              </article>
-            ))}
-            {!data.items.length && (
-              <p className="py-6 text-sm text-(--muted-fg)">
-                {data.unavailable ? t.unavailable : t.never}
-              </p>
+
+        {lead ? (
+          <div className={`${styles.stories} ${stories.length ? styles.withRail : ""}`}>
+            <article className={styles.lead}>
+              <Link href={`${radarPath}/news/${lead.id}`} className={styles.leadLink} aria-labelledby="home-radar-lead">
+                <div className={styles.cover}>
+                  <RadarArtwork item={lead} locale={locale} variant="feature" />
+                </div>
+                <div className={styles.leadContent}>
+                  <StoryMeta story={lead} locale={locale} />
+                  <h3 id="home-radar-lead"><bdi>{lead.title[locale]}</bdi></h3>
+                  {lead.summary[locale] && <p className={styles.summary}><bdi>{lead.summary[locale]}</bdi></p>}
+                  <span className={styles.readStory}>{t.storyLink} <span aria-hidden>{arrow}</span></span>
+                </div>
+              </Link>
+            </article>
+
+            {stories.length > 0 && (
+              <aside className={styles.rail} aria-labelledby="home-radar-more">
+                <h3 id="home-radar-more">{t.onOurRadar}</h3>
+                <ul>
+                  {stories.map((item) => (
+                    <li key={item.id}>
+                      <Link href={`${radarPath}/news/${item.id}`} className={styles.storyLink} aria-labelledby={`home-radar-${item.id}`}>
+                        <div className={styles.thumbnail}>
+                          <RadarArtwork item={item} locale={locale} variant="small" />
+                        </div>
+                        <div className={styles.storyCopy}>
+                          <StoryMeta story={item} locale={locale} />
+                          <h4 id={`home-radar-${item.id}`}><bdi>{item.title[locale]}</bdi></h4>
+                        </div>
+                        <span className={styles.storyArrow} aria-hidden>{arrow}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
             )}
           </div>
-          <div className="grid gap-4">
+        ) : (
+          <p className={styles.empty}>{data.unavailable ? t.unavailable : t.never}</p>
+        )}
+
+        {(featured.model || featured.event) && (
+          <div className={styles.highlights}>
             {featured.model && (
-              <article className="rounded-2xl border border-line bg-white p-5">
-                <p className="eyebrow">{t.models}</p>
-                <h3 className="mt-3 text-lg font-medium text-brand">
-                  <OutLink href={featured.model.sourceUrl}>
-                    {featured.model.title[locale]}
+              <article className={styles.highlight}>
+                <p className={styles.highlightLabel}>{t.models}</p>
+                <h3>
+                  <OutLink href={featured.model.sourceUrl} className={styles.highlightLink}>
+                    <bdi>{featured.model.title[locale]}</bdi>
                   </OutLink>
                 </h3>
-                <p className="mt-2 text-sm leading-6 text-(--muted-fg)">
-                  {featured.model.summary[locale]}
-                </p>
+                <p className={styles.highlightDescription}><bdi>{featured.model.summary[locale]}</bdi></p>
               </article>
             )}
             {featured.event && (
-              <article className="rounded-2xl border border-accent/25 bg-accent/5 p-5">
-                <p className="eyebrow">{t.upcoming}</p>
-                <h3 className="mt-3 text-lg font-medium text-brand">
-                  <Link
-                    href={`/${locale}/ai-radar?kind=events&eventState=upcoming`}
-                  >
-                    {featured.event.title[locale]} ↗
+              <article className={styles.highlight}>
+                <p className={styles.highlightLabel}>{t.upcoming}</p>
+                <h3>
+                  <Link href={`${radarPath}/events/${featured.event.id}`} className={styles.highlightLink}>
+                    <bdi>{featured.event.title[locale]}</bdi> <span aria-hidden>{arrow}</span>
                   </Link>
                 </h3>
-                <p className="mt-2 text-sm text-(--muted-fg)">
-                  {displayDate(
-                    featured.event.startsAt,
-                    locale,
-                    featured.event.timezone,
-                  )}{" "}
-                  · {featured.event.location[locale]}
+                <p className={styles.highlightDescription}>
+                  <time dateTime={featured.event.startsAt}>
+                    {displayDate(featured.event.startsAt, locale, featured.event.timezone)}
+                  </time>
+                  {" · "}<bdi>{featured.event.location[locale]}</bdi>
                 </p>
               </article>
             )}
           </div>
-        </div>
+        )}
       </div>
     </section>
   );

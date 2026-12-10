@@ -1,0 +1,63 @@
+.link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  width: fit-content;
+  padding: .6rem .9rem;
+  border: 1px solid #d73673;
+  border-radius: 999px;
+  background: linear-gradient(110deg, #8822a3 0%, #b92b72 58%, #ba3649 100%);
+  color: white;
+  font-size: .83rem;
+  font-weight: 500;
+  line-height: 1.25;
+  box-shadow: 0 6px 16px -8px #a62b75af;
+  transition: box-shadow .2s, transform .2s;
+}
+
+.link:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 9px 20px -7px #a62b75b0;
+}
+
+.link:focus-visible {
+  outline: 2px solid #912380;
+  outline-offset: 3px;
+}
+
+.iconOnly {
+  width: 2.75rem;
+  padding: 0;
+}
+
+.icon {
+  position: relative;
+  flex: 0 0 1.05rem;
+  block-size: 1.05rem;
+  border: 1.5px solid currentColor;
+  border-radius: .32rem;
+}
+
+.icon::before,
+.icon::after {
+  position: absolute;
+  border-radius: 50%;
+  content: "";
+}
+
+.icon::before {
+  inset: 50% auto auto 50%;
+  width: .48rem;
+  height: .48rem;
+  border: 1.25px solid currentColor;
+  transform: translate(-50%, -50%);
+}
+
+.icon::after {
+  inset: .11rem .11rem auto auto;
+  width: .14rem;
+  height: .14rem;
+  background: currentColor;
+}

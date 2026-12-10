@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Logo, ReichmanLogo } from "./Logo";
+import { InstagramLink } from "./InstagramLink";
 import type { Dict } from "@/content";
 import { projects, type Locale } from "@/content/config";
 
@@ -141,9 +142,9 @@ export function Header({ locale, dict }: Props) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="brand-sky fixed inset-0 z-40 pt-[4.5rem] xl:hidden"
+            className="brand-sky fixed inset-0 z-[49] overflow-y-auto overscroll-y-contain pt-[4.5rem] xl:hidden"
           >
-            <div className="shell flex h-full flex-col justify-between py-8">
+            <div className="shell flex min-h-full flex-col justify-between gap-6 py-6 sm:py-8">
               <nav className="flex flex-col text-center md:text-start" aria-label={dict.nav.menu}>
                 {links.map((link, i) => (
                   <motion.div
@@ -171,13 +172,18 @@ export function Header({ locale, dict }: Props) {
                 >
                   {dict.nav.apply}
                 </Link>
-                <Link
-                  href={altPath}
-                  hrefLang={otherLocale}
-                  className="btn btn-ghost w-full"
-                >
-                  {dict.nav.langFull}
-                </Link>
+                <div className="flex items-center justify-center gap-2" dir="ltr">
+                  <Link
+                    href={altPath}
+                    hrefLang={otherLocale}
+                    aria-label={dict.nav.langFull}
+                    onClick={() => setOpen(false)}
+                    className="btn btn-ghost min-w-11 px-3 text-xs font-semibold tracking-wider"
+                  >
+                    {dict.nav.langLabel}
+                  </Link>
+                  <InstagramLink label={dict.instagram.follow} iconOnly />
+                </div>
               </div>
             </div>
           </motion.div>

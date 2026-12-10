@@ -149,7 +149,7 @@ const en = {
   digestNote:
     "This automatic digest links to the original announcement. An editorial translation has not yet been added.",
   homeTitle: "What's happening in AI?",
-  homeBody: "A little signal. A lot of possibility.",
+  homeBody: "New models, research and practical tools for building with AI.",
   explore: "Explore AI Radar",
   methodology: "How the radar works",
   methodologyBody:
@@ -352,7 +352,7 @@ const he: typeof en = {
   digestNote:
     "העדכון האוטומטי מפנה להכרזה המקורית. עדיין לא נוסף תרגום עריכתי לכותרת.",
   homeTitle: "מה חדש בעולם ה־AI?",
-  homeBody: "קצת מידע. הרבה אפשרויות.",
+  homeBody: "מודלים חדשים, מחקרים וכלים שימושיים למי שבונה עם AI.",
   explore: "לגלות את AI Radar",
   methodology: "איך הרדאר עובד?",
   methodologyBody:

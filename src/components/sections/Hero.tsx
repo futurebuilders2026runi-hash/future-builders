@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CircuitCorner, Waves } from "../BrandDecor";
 import { CircuitFlow } from "../CircuitFlow";
 import { HeroPipeline } from "../HeroPipeline";
+import { InstagramLink } from "../InstagramLink";
 import { Reveal } from "../Reveal";
 import type { Dict } from "@/content";
 import type { Locale } from "@/content/config";
@@ -67,6 +68,13 @@ export function Hero({ locale, dict }: { locale: Locale; dict: Dict }) {
                     />
                   </svg>
                 </Link>
+              </div>
+            </Reveal>
+
+            <Reveal delay={0.28}>
+              <div className="mx-auto mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 md:mx-0 md:justify-start">
+                <InstagramLink label={dict.instagram.follow} />
+                <p className="text-[0.82rem] text-(--muted-fg)">{dict.instagram.updates}</p>
               </div>
             </Reveal>
           </div>
