@@ -11,9 +11,22 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
+  const title = `${workshopBoardTitle} | Future Builders`;
+  const description = workshopBoardCopy[lang].metadata;
+  const path = `/${lang}/base44-feature-builders`;
   return {
-    title: `${workshopBoardTitle} | Future Builders`,
-    description: workshopBoardCopy[lang].metadata,
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      url: path,
+      siteName: "Future Builders",
+      locale: lang === "he" ? "he_IL" : "en_US",
+      images: [{ url: "/events/base44-workshop.jpg", width: 1000, height: 1000 }],
+    },
     robots: { index: false, follow: false },
     referrer: "no-referrer",
   };
