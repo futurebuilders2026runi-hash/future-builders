@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
+  isRegistrationNote,
   normalizeBoardName,
   type BoardMutation,
   type BoardMutationError,
@@ -126,7 +127,7 @@ function toBoard({ notes, profiles }: BoardContent, editKeyHash = ""): WorkshopB
   const assignments = teamAssignments(notes);
   const publicNotes = notes.flatMap((note): BoardNote[] => {
     const { editKeyHash: ownerHash, phone, school: _school, ...content } = note;
-    const editable = !note.poolIdea && ownerHash === editKeyHash;
+    const editable = !isRegistrationNote(note) && ownerHash === editKeyHash;
     if (!editable && !isVisible(note, assignments)) return [];
     return [{ ...content, editable, phone: editable ? phone : undefined }];
   });
@@ -134,7 +135,7 @@ function toBoard({ notes, profiles }: BoardContent, editKeyHash = ""): WorkshopB
     publicNotes.filter((note) => note.participantId).map((note) => [note.participantId, note.id]),
   );
   const teamNames = new Set(notes.flatMap((note) => [
-    ...(note.poolIdea ? [note.name] : []),
+    ...(isRegistrationNote(note) ? [note.name] : []),
     ...note.members.map((member) => member.name),
   ]).map(normalizeBoardName));
   const unteamed: BoardParticipant[] = profiles
@@ -168,7 +169,7 @@ export async function getWorkshopBoard(editKey?: string) {
 export async function getWorkshopContact(id: string) {
   const { notes } = await loadState(restConfig());
   const note = notes.find((entry) => entry.id === id);
-  if (!note?.phone || note.poolIdea || !isVisible(note, teamAssignments(notes))) return null;
+  if (!note?.phone || isRegistrationNote(note) || !isVisible(note, teamAssignments(notes))) return null;
   return { phone: note.phone, title: note.title };
 }
 
@@ -220,7 +221,7 @@ function applyChange(
   if (change.action === "join" || change.action === "leave") return applyProfileChange(state, change, editKeyHash);
   const { notes, profiles } = state;
   const existing = notes.find(({ id }) => id === change.id);
-  if (existing?.poolIdea) return { error: "forbidden" };
+  if (existing && isRegistrationNote(existing)) return { error: "forbidden" };
   if (change.action === "create") {
     if (existing) return existing.editKeyHash === editKeyHash ? { content: state } : { error: "forbidden" };
   } else {

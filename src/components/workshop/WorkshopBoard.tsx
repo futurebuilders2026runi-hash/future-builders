@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 import { dirFor, type Locale } from "@/content/config";
 import { workshopBoardCopy, workshopBoardTitle, type poolNoteCopy, type WorkshopBoardCopy } from "@/content/workshop-board";
 import {
-  TEAM_SIZE, editKeyPattern, normalizeBoardName,
+  TEAM_SIZE, editKeyPattern, isRegistrationNote, normalizeBoardName,
   type BoardMutation, type BoardMutationError, type BoardNote, type BoardNoteFields,
   type BoardParticipant, type WorkshopBoard as BoardData,
   type BoardProfile,
@@ -34,7 +34,7 @@ function browserEditKey() {
   return generated;
 }
 
-const isFull = (note: BoardNote) => note.members.length + 1 === TEAM_SIZE;
+const isFull = (note: BoardNote) => note.members.length + 1 >= TEAM_SIZE;
 const isOpen = (note: BoardNote) => note.openToTeam && !isFull(note);
 
 type RosterPerson = { name: string; detail: string; noteId?: string };
@@ -76,15 +76,24 @@ function TeamStatus({ note, copy }: { note: BoardNote; copy: WorkshopBoardCopy }
   return <span className={styles.teamStatus} data-kind={kind}>{copy.teamwork[kind]}</span>;
 }
 
+function NoteStage({ note, copy }: { note: BoardNote; copy: WorkshopBoardCopy }) {
+  const label = note.poolIdea ? copy.fromPool : note.fromRegistration ? copy.fromRegistration : copy.stage[note.stage];
+  return <span className={styles.noteStage} data-stage={note.stage}>{label}</span>;
+}
+
+function TeamCount({ size }: { size: number }) {
+  return <span className={styles.noteCapacity} dir="ltr">{size}/{Math.max(size, TEAM_SIZE)}</span>;
+}
+
 function NoteCard({ note, copy, onOpen }: { note: BoardNote; copy: WorkshopBoardCopy; onOpen: () => void }) {
   return (
     <button type="button" className={styles.note} data-stage={note.stage} onClick={onOpen}>
       <span className={styles.noteEdge} aria-hidden />
-      <span className={styles.noteStage}>{note.poolIdea ? copy.fromPool : copy.stage[note.stage]}</span>
+      <NoteStage note={note} copy={copy} />
       <strong className={styles.noteTitle} dir="auto">{note.title}</strong>
       <span className={styles.noteDescription} dir="auto">{note.description}</span>
-      {note.poolIdea ? (
-        <span className={styles.poolMembers}>
+      {isRegistrationNote(note) ? (
+        <span className={styles.registrationMembers}>
           <bdi>{[note.name, ...note.members.map(({ name }) => name)].join(", ")}</bdi>
         </span>
       ) : (
@@ -98,7 +107,7 @@ function NoteCard({ note, copy, onOpen }: { note: BoardNote; copy: WorkshopBoard
       )}
       <span className={styles.noteFooter}>
         <TeamStatus note={note} copy={copy} />
-        <span className={styles.noteCapacity} dir="ltr">{note.members.length + 1}/{TEAM_SIZE}</span>
+        <TeamCount size={note.members.length + 1} />
       </span>
     </button>
   );
@@ -159,15 +168,16 @@ function PeopleList({
 
 function NoteDetails({ note, copy, locale }: { note: BoardNote; copy: WorkshopBoardCopy; locale: Locale }) {
   const people = [note.name, ...note.members.map((member) => member.name)];
+  const fromRegistration = isRegistrationNote(note);
   const whatsappUrl = `${api}/${note.id}/contact?lang=${locale}`;
 
   return (
     <>
       <div className={styles.detailBadges}>
-        <span className={styles.noteStage} data-stage={note.stage}>{note.poolIdea ? copy.fromPool : copy.stage[note.stage]}</span>
+        <NoteStage note={note} copy={copy} />
         <TeamStatus note={note} copy={copy} />
       </div>
-      {!note.poolIdea && (
+      {!fromRegistration && (
         <div className={styles.detailAuthor}>
           <span className={styles.avatar} aria-hidden>{initials(note.name)}</span>
           <div>
@@ -180,7 +190,7 @@ function NoteDetails({ note, copy, locale }: { note: BoardNote; copy: WorkshopBo
       <div className={styles.detailTeam}>
         <div>
           <h3>{copy.team}</h3>
-          <span className={styles.noteCapacity} dir="ltr">{people.length}/{TEAM_SIZE}</span>
+          <TeamCount size={people.length} />
         </div>
         <ul>
           {people.map((name) => <li key={name}><span className={styles.avatar} aria-hidden>{initials(name)}</span><bdi>{name}</bdi></li>)}
@@ -189,7 +199,7 @@ function NoteDetails({ note, copy, locale }: { note: BoardNote; copy: WorkshopBo
           ))}
         </ul>
       </div>
-      {!note.poolIdea && (
+      {!fromRegistration && (
         <a className={styles.whatsapp} href={whatsappUrl} target="_blank" rel="noopener noreferrer">
           {copy.contact}<span aria-hidden>↗</span>
         </a>

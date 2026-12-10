@@ -75,7 +75,12 @@ export type BoardNote = Omit<BoardNoteFields, "phone" | "year"> & {
   participantId?: string;
   editable: boolean;
   poolIdea?: PoolIdeaId;
+  fromRegistration?: true;
 };
+
+export function isRegistrationNote(note: Pick<BoardNote, "poolIdea" | "fromRegistration">) {
+  return Boolean(note.poolIdea || note.fromRegistration);
+}
 
 export type BoardParticipant = {
   id: string;

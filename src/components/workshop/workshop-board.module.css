@@ -367,7 +367,7 @@
 .authorText small, .personInfo small { color: var(--muted-fg); font-size: .69rem; font-weight: 400; }
 .authorText small { display: flex; }
 
-.poolMembers {
+.registrationMembers {
   display: -webkit-box;
   margin-block-start: auto;
   overflow: hidden;
