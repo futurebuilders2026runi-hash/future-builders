@@ -5,7 +5,7 @@ import { CircuitFlow } from "@/components/CircuitFlow";
 import { WorkshopForm } from "@/components/forms/WorkshopForm";
 import { Reveal } from "@/components/Reveal";
 import { getDict } from "@/content";
-import { isLocale, type Locale } from "@/content/config";
+import { isLocale, workshopRegistrationOpen, type Locale } from "@/content/config";
 
 const POSTER = "/events/base44-workshop.jpg";
 
@@ -78,7 +78,7 @@ export default async function WorkshopPage({
             </dl>
 
             <p className="mt-4 text-sm font-semibold">
-              <span className="grad-text">{t.seats}</span>
+              <span className="grad-text">{workshopRegistrationOpen ? t.seats : t.closedTitle}</span>
             </p>
           </Reveal>
 
@@ -98,7 +98,14 @@ export default async function WorkshopPage({
       <section id="register" className="section relative overflow-hidden bg-cloud">
         <CircuitFlow variant={3} />
         <div className="shell relative max-w-3xl">
-          <WorkshopForm locale={locale} dict={dict} />
+          {workshopRegistrationOpen ? (
+            <WorkshopForm locale={locale} dict={dict} />
+          ) : (
+            <div className="card p-7 text-center sm:p-10">
+              <h2 className="h3 text-brand">{t.closedTitle}</h2>
+              <p className="mx-auto mt-3 max-w-lg text-(--muted-fg)">{t.closedBody}</p>
+            </div>
+          )}
         </div>
       </section>
     </>

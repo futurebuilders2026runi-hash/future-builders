@@ -19,7 +19,7 @@ export const he: Dict = {
     conferenceTitle: "Future of AI 2026 | Future Builders",
     conferenceDescription:
       "Future Builders AI Club הוא שותף קהילה רשמי של כנס Future of AI 2026 — יום רביעי, 21.10.2026, מלון הילטון תל אביב. חברי הקהילה נהנים מ-20% הנחה על הכרטיסים.",
-    workshopTitle: "הרשמה לסדנת Base44 | Future Builders",
+    workshopTitle: "סדנת Base44 | Future Builders",
     workshopDescription:
       "סדנה מעשית בשיתוף Base44: בונים מוצר AI מהרעיון למציאות. 23.12.2026, 18:00, אוניברסיטת רייכמן. מוגבל ל-50 סטודנטים נבחרים.",
     companiesTitle: "לחברות | Future Builders",
@@ -312,7 +312,7 @@ export const he: Dict = {
         ],
         perk: "",
         details: [],
-        cta: "להרשמה לסדנה",
+        cta: "לפרטי הסדנה",
         imageAlt: "Future Builders × Base44 — סדנה מעשית: בונים מוצר AI מהרעיון למציאות, 23.12 בשעה 18:00, אוניברסיטת רייכמן",
       },
       "future-of-ai": {
@@ -431,6 +431,8 @@ export const he: Dict = {
       { label: "מיקום", value: "אוניברסיטת רייכמן" },
     ],
     seats: "מוגבל ל-50 סטודנטים נבחרים",
+    closedTitle: "ההרשמה לסדנה נסגרה",
+    closedBody: "נרשמתם לסדנה? לוח המשתתפים מחכה לכם בקישור שקיבלתם.",
     imageAlt: "Future Builders × Base44 — סדנה מעשית: בונים מוצר AI מהרעיון למציאות",
     formTitle: "הרשמה לסדנה",
     requiredNote: "כל השדות חובה.",

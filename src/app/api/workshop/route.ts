@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
+import { workshopRegistrationOpen } from "@/content/config";
 import { getPoolIdeaUsage, saveWorkshopRegistration } from "@/lib/workshop-registrations";
 import { POOL_IDEA_CAPACITY, validateWorkshop } from "@/lib/workshop-schema";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  if (!workshopRegistrationOpen) {
+    return NextResponse.json({ error: "registration_closed" }, { status: 410 });
+  }
+
   let body: unknown;
   try {
     body = await request.json();

@@ -20,7 +20,7 @@ export const en = {
     conferenceTitle: "Future of AI 2026 | Future Builders",
     conferenceDescription:
       "Future Builders AI Club is an official community partner of Future of AI 2026 — Wednesday, 21.10.2026, Hilton Tel Aviv. Community members get 20% off tickets.",
-    workshopTitle: "Base44 workshop registration | Future Builders",
+    workshopTitle: "Base44 workshop | Future Builders",
     workshopDescription:
       "A hands-on workshop with Base44: building an AI product from idea to reality. 23.12.2026, 18:00, Reichman University. Limited to 50 selected students.",
   },
@@ -318,7 +318,7 @@ export const en = {
         ],
         perk: "",
         details: [],
-        cta: "Register for the workshop",
+        cta: "Workshop details",
         imageAlt: "Future Builders × Base44 hands-on workshop: building an AI product from idea to reality, 23.12 at 18:00, Reichman University",
       },
       "future-of-ai": {
@@ -437,6 +437,8 @@ export const en = {
       { label: "Location", value: "Reichman University" },
     ],
     seats: "Limited to 50 selected students",
+    closedTitle: "Registration is closed",
+    closedBody: "If you registered, use the link we sent you to access the participants’ board.",
     imageAlt: "Future Builders × Base44 hands-on workshop: building an AI product from idea to reality",
     formTitle: "Workshop registration",
     requiredNote: "All fields are required.",

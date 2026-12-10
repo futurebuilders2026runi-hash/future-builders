@@ -205,3 +205,5 @@ export const clubEvents: ClubEvent[] = [
  * when registration opens (end of February 2027).
  */
 export const clubApplicationsOpen = false;
+
+export const workshopRegistrationOpen = false;
