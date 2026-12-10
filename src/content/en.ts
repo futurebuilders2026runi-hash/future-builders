@@ -438,7 +438,7 @@ export const en = {
     ],
     seats: "Limited to 50 selected students",
     closedTitle: "Registration is closed",
-    closedBody: "If you registered, use the link we sent you to access the participants’ board.",
+    closedBody: "If you registered, use the participants’ link to open the ideas and teams board.",
     imageAlt: "Future Builders × Base44 hands-on workshop: building an AI product from idea to reality",
     formTitle: "Workshop registration",
     requiredNote: "All fields are required.",

@@ -1,0 +1,453 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { dirFor, type Locale } from "@/content/config";
+import { workshopBoardCopy, workshopBoardTitle, type WorkshopBoardCopy } from "@/content/workshop-board";
+import {
+  TEAM_SIZE, editKeyPattern,
+  type BoardMutation, type BoardMutationError, type BoardNote, type BoardNoteFields,
+  type BoardParticipant, type WorkshopBoard as BoardData,
+  type BoardProfile,
+} from "@/lib/workshop-board-schema";
+import { BoardDialog } from "./BoardDialog";
+import { BoardNoteForm } from "./BoardNoteForm";
+import { BoardProfileForm } from "./BoardProfileForm";
+import styles from "./workshop-board.module.css";
+
+const api = "/api/workshop/board";
+const storageKey = "future-builders:workshop-board-edit";
+const filterKeys = ["all", "open", "idea", "prototype", "full"] as const;
+type Filter = (typeof filterKeys)[number];
+
+function browserEditKey() {
+  const generated = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  try {
+    const previous = localStorage.getItem(storageKey) ?? "";
+    if (editKeyPattern.test(previous)) return previous;
+    localStorage.setItem(storageKey, generated);
+  } catch {
+    // The board still works in this tab when browser storage is disabled.
+  }
+  return generated;
+}
+
+const isFull = (note: BoardNote) => note.members.length + 1 === TEAM_SIZE;
+const isOpen = (note: BoardNote) => note.openToTeam && !isFull(note);
+
+function matchesFilter(note: BoardNote, filter: Filter) {
+  if (filter === "all") return true;
+  if (filter === "open") return isOpen(note);
+  if (filter === "full") return isFull(note);
+  return note.stage === filter;
+}
+
+function initials(name: string) {
+  return name.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join("");
+}
+
+function TeamStatus({ note, copy }: { note: BoardNote; copy: WorkshopBoardCopy }) {
+  const kind = isFull(note) ? "full" : isOpen(note) ? "open" : note.members.length ? "closed" : "solo";
+  return <span className={styles.teamStatus} data-kind={kind}>{copy.teamwork[kind]}</span>;
+}
+
+function NoteCard({ note, copy, onOpen }: { note: BoardNote; copy: WorkshopBoardCopy; onOpen: () => void }) {
+  return (
+    <button type="button" className={styles.note} data-stage={note.stage} onClick={onOpen}>
+      <span className={styles.noteEdge} aria-hidden />
+      <span className={styles.noteStage}>{copy.stage[note.stage]}</span>
+      <strong className={styles.noteTitle} dir="auto">{note.title}</strong>
+      <span className={styles.noteDescription} dir="auto">{note.description}</span>
+      <span className={styles.noteAuthor}>
+        <span className={styles.avatar} aria-hidden>{initials(note.name)}</span>
+        <span className={styles.authorText}><bdi>{note.name}</bdi><small><bdi>{note.school}</bdi></small></span>
+      </span>
+      <span className={styles.noteFooter}>
+        <TeamStatus note={note} copy={copy} />
+        <span className={styles.noteCapacity} dir="ltr">{note.members.length + 1}/{TEAM_SIZE}</span>
+      </span>
+    </button>
+  );
+}
+
+function PeopleList({
+  people, locale, copy, onOpen, onJoin,
+}: {
+  people: BoardParticipant[];
+  locale: Locale;
+  copy: WorkshopBoardCopy;
+  onOpen: (id: string) => void;
+  onJoin: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const list = people
+    .filter((person) => person.name.toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale)))
+    .sort((a, b) => a.name.localeCompare(b.name, locale));
+
+  return (
+    <>
+      <p className={styles.rosterHint}>{copy.rosterHint}</p>
+      <button type="button" className={`btn btn-ghost ${styles.rosterJoin}`} onClick={onJoin}>
+        {people.some((person) => person.editable) ? copy.editProfile : copy.joinRoster}
+      </button>
+      <input className={styles.search} type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label={copy.searchPeople} placeholder={copy.searchPeople} />
+      {list.length === 0 ? (
+        <p className={styles.rosterEmpty}>{query.trim() ? copy.noPeopleMatches : copy.noPeople}</p>
+      ) : (
+        <ul className={styles.peopleList}>
+          {list.map((person) => {
+            const year = copy.years[person.year as keyof typeof copy.years];
+            const info = [person.school, person.program, year].filter(Boolean).join(" · ");
+            const content = (
+              <>
+                <span className={styles.avatar} aria-hidden>{initials(person.name)}</span>
+                <span className={styles.personInfo}>
+                  <strong><bdi>{person.name}</bdi></strong>
+                  <small>{info}</small>
+                </span>
+              </>
+            );
+            const noteId = person.noteId;
+            return (
+              <li key={person.id}>
+                {noteId ? (
+                  <button type="button" className={styles.personRow} onClick={() => onOpen(noteId)}>
+                    {content}<span className={styles.personLink}>{copy.hasNote}</span>
+                  </button>
+                ) : <div className={styles.personRow}>{content}<span className={styles.personLink}>{copy.noNote}</span></div>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function NoteDetails({ note, copy, locale }: { note: BoardNote; copy: WorkshopBoardCopy; locale: Locale }) {
+  const people = [note.name, ...note.members.map((member) => member.name)];
+  const whatsappUrl = `${api}/${note.id}/contact?lang=${locale}`;
+
+  return (
+    <>
+      <div className={styles.detailBadges}>
+        <span className={styles.noteStage} data-stage={note.stage}>{copy.stage[note.stage]}</span>
+        <TeamStatus note={note} copy={copy} />
+      </div>
+      <div className={styles.detailAuthor}>
+        <span className={styles.avatar} aria-hidden>{initials(note.name)}</span>
+        <div>
+          <strong><bdi>{note.name}</bdi></strong>
+          <p>{[note.school, note.program, copy.years[note.year]].filter(Boolean).map((value) => <bdi key={value}>{value}</bdi>)}</p>
+        </div>
+      </div>
+      <p className={styles.detailDescription} dir="auto">{note.description}</p>
+      <div className={styles.detailTeam}>
+        <div>
+          <h3>{copy.team}</h3>
+          <span className={styles.noteCapacity} dir="ltr">{people.length}/{TEAM_SIZE}</span>
+        </div>
+        <ul>
+          {people.map((name) => <li key={name}><span className={styles.avatar} aria-hidden>{initials(name)}</span><bdi>{name}</bdi></li>)}
+          {isOpen(note) && Array.from({ length: TEAM_SIZE - people.length }, (_, index) => (
+            <li className={styles.openSlot} key={`slot-${index}`}><span aria-hidden>+</span>{copy.waiting}</li>
+          ))}
+        </ul>
+      </div>
+      <a className={styles.whatsapp} href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+        {copy.contact}<span aria-hidden>↗</span>
+      </a>
+    </>
+  );
+}
+
+export function WorkshopBoard({ locale }: { locale: Locale }) {
+  const copy = workshopBoardCopy[locale];
+  const direction = dirFor(locale);
+  const [board, setBoard] = useState<BoardData>();
+  const [loadError, setLoadError] = useState(false);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [rosterOpen, setRosterOpen] = useState(false);
+  const [selection, setSelection] = useState<string>();
+  const [editor, setEditor] = useState<{ id: string; note?: BoardNote }>();
+  const [profileEditor, setProfileEditor] = useState<{ id: string; person?: BoardParticipant }>();
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [detailError, setDetailError] = useState<BoardMutationError>();
+  const editKey = useRef("");
+  const reading = useRef(0);
+  const writing = useRef(false);
+  const canvas = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+
+  const refresh = useCallback(async () => {
+    if (writing.current) return;
+    const version = ++reading.current;
+    try {
+      const response = await fetch(api, {
+        cache: "no-store",
+        headers: { "X-Board-Edit-Key": editKey.current },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!response.ok) throw new Error();
+      const current: BoardData = await response.json();
+      if (version !== reading.current) return;
+      setBoard(current);
+      setLoadError(false);
+    } catch {
+      if (version === reading.current) setLoadError(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    editKey.current ||= browserEditKey();
+    void refresh();
+    const refreshVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    const interval = window.setInterval(refreshVisible, 25000);
+    window.addEventListener("focus", refreshVisible);
+    return () => {
+      ++reading.current;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshVisible);
+    };
+  }, [refresh]);
+
+  const notes = board?.notes ?? [];
+  const people = board?.unteamed ?? [];
+  const myProfile = people.find((person) => person.editable);
+  const visibleNotes = notes.filter((note) => matchesFilter(note, filter));
+  const selected = notes.find((note) => note.id === selection);
+
+  function openNote(id: string) {
+    setRosterOpen(false);
+    setDetailError(undefined);
+    setConfirmRemoval(false);
+    setSelection(id);
+  }
+
+  function startNote(note?: BoardNote) {
+    setSelection(undefined);
+    setEditor(note ? { id: note.id, note } : { id: crypto.randomUUID() });
+    setNotice("");
+  }
+
+  function startProfile() {
+    setRosterOpen(false);
+    setProfileEditor(myProfile ? { id: myProfile.id, person: myProfile } : { id: crypto.randomUUID() });
+    setNotice("");
+  }
+
+  async function mutate(change: BoardMutation): Promise<BoardMutationError | undefined> {
+    if (writing.current) return "changed";
+    writing.current = true;
+    ++reading.current;
+    setBusy(true);
+    let refreshAfterward = false;
+    try {
+      const response = await fetch(api, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Board-Edit-Key": editKey.current },
+        body: JSON.stringify(change),
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!response.ok) {
+        const failure: { error: BoardMutationError } = await response.json();
+        refreshAfterward = response.status === 409;
+        return failure.error;
+      }
+      setBoard(await response.json());
+      setLoadError(false);
+    } catch {
+      return "unavailable";
+    } finally {
+      writing.current = false;
+      setBusy(false);
+      if (refreshAfterward) void refresh();
+    }
+  }
+
+  async function saveNote(fields: BoardNoteFields) {
+    if (!editor) return "invalid";
+    const { note, id } = editor;
+    const error = await mutate(note
+      ? { action: "update", id, version: note.version, note: fields }
+      : { action: "create", id, note: fields });
+    if (error) return error;
+    setFilter("all");
+    setEditor(undefined);
+    openNote(id);
+    setNotice(note ? copy.saved : copy.published);
+  }
+
+  async function removeNote(note: BoardNote) {
+    const error = await mutate({ action: "delete", id: note.id, version: note.version });
+    if (error) {
+      setDetailError(error);
+      return;
+    }
+    setSelection(undefined);
+    setConfirmRemoval(false);
+    setNotice(copy.deleted);
+  }
+
+  async function saveProfile(profile?: BoardProfile) {
+    if (!profileEditor) return "invalid";
+    const { id } = profileEditor;
+    const error = await mutate(profile ? { action: "join", id, profile } : { action: "leave", id });
+    if (error) return error;
+    setProfileEditor(undefined);
+    setNotice(profile ? copy.profileListed : copy.profileRemoved);
+  }
+
+  function changeFilter(next: Filter) {
+    setFilter(next);
+    canvas.current?.scrollTo({ left: 0, top: 0 });
+  }
+
+  function startDrag(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "mouse" || event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
+    const area = event.currentTarget;
+    drag.current = { x: event.clientX, y: event.clientY, left: area.scrollLeft, top: area.scrollTop };
+    area.setPointerCapture(event.pointerId);
+  }
+
+  function moveDrag(event: PointerEvent<HTMLDivElement>) {
+    if (!drag.current) return;
+    const { x, y, left, top } = drag.current;
+    event.currentTarget.scrollTo(left + x - event.clientX, top + y - event.clientY);
+  }
+
+  const rosterNumber = board ? people.length : "–";
+  const summaries = [
+    { value: notes.length, label: copy.ideaCount },
+    { value: notes.filter(isOpen).length, label: copy.openCount },
+    { value: notes.filter(isFull).length, label: copy.fullCount },
+  ];
+
+  return (
+    <div className={styles.page} dir={direction}>
+      <div className={styles.shell}>
+        <section className={styles.hero} aria-labelledby="workshop-board-title">
+          <div aria-hidden className={styles.heroArtwork}><div /><div /><div /></div>
+          <div className={styles.heroText}>
+            <h1 id="workshop-board-title" dir="ltr">{workshopBoardTitle}</h1>
+            <p>{copy.subtitle}</p>
+          </div>
+          <dl className={styles.stats}>
+            {summaries.map(({ value, label }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{board ? value : "–"}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <div className={styles.workspace}>
+          <section className={styles.board} dir={direction} aria-labelledby="workshop-ideas">
+            <div className={styles.boardHeader}>
+              <div>
+                <h2 id="workshop-ideas">{copy.board}</h2>
+                <p>{copy.boardHint}</p>
+              </div>
+              <div className={styles.boardActions}>
+                <button type="button" className={styles.iconButton} aria-label={copy.refresh} title={copy.refresh} onClick={() => void refresh()}>↻</button>
+                <button type="button" className={`btn btn-primary ${styles.desktopAdd}`} onClick={() => startNote()} disabled={!board}><span aria-hidden>+</span>{copy.add}</button>
+              </div>
+            </div>
+            <div className={styles.filters} role="group" aria-label={copy.filters}>
+              {filterKeys.map((key) => (
+                <button type="button" aria-pressed={filter === key} key={key} onClick={() => changeFilter(key)}>{copy.filter[key]}</button>
+              ))}
+            </div>
+
+            <div
+              className={styles.canvas}
+              tabIndex={0}
+              role="region"
+              aria-label={copy.board}
+              ref={canvas}
+              onPointerDown={startDrag}
+              onPointerMove={moveDrag}
+              onPointerUp={() => { drag.current = null; }}
+              onLostPointerCapture={() => { drag.current = null; }}
+            >
+              {board && visibleNotes.length > 0 ? (
+                <div className={styles.notes}>
+                  {visibleNotes.map((note) => <NoteCard key={note.id} note={note} copy={copy} onOpen={() => openNote(note.id)} />)}
+                </div>
+              ) : (
+                <div className={styles.emptyState}>
+                  <div className={styles.paperStack} aria-hidden><i /><i /><i /></div>
+                  <p role="status">{!board ? (loadError ? copy.unavailable : copy.loading) : filter === "all" ? copy.noBoard : copy.noMatches}</p>
+                  {!board && loadError && <button type="button" className="btn btn-ghost" onClick={() => void refresh()}>{copy.retry}</button>}
+                  {board && filter === "all" && <span>{copy.firstNote}</span>}
+                  {board && filter !== "all" && <button type="button" className="btn btn-ghost" onClick={() => changeFilter("all")}>{copy.showAll}</button>}
+                </div>
+              )}
+            </div>
+          </section>
+
+          <aside className={styles.roster} dir={direction} aria-labelledby="workshop-roster">
+            <div className={styles.rosterTitle}><h2 id="workshop-roster">{copy.roster}</h2><span>{rosterNumber}</span></div>
+            {board ? <PeopleList people={people} locale={locale} copy={copy} onOpen={openNote} onJoin={startProfile} /> : <p className={styles.rosterHint}>{loadError ? copy.unavailable : copy.loading}</p>}
+          </aside>
+        </div>
+
+        <div className={styles.mobileBar}>
+          <button type="button" onClick={() => setRosterOpen(true)}>{copy.roster}<span>{rosterNumber}</span></button>
+          <select aria-label={copy.filters} value={filter} onChange={(event) => changeFilter(event.target.value as Filter)}>
+            {filterKeys.map((key) => <option key={key} value={key}>{copy.filter[key]}</option>)}
+          </select>
+          <button type="button" className={`btn btn-primary ${styles.mobileAdd}`} onClick={() => startNote()} aria-label={copy.add} disabled={!board}>+</button>
+        </div>
+        <p className="sr-only" role="status">{notice}</p>
+      </div>
+
+      {rosterOpen && (
+        <BoardDialog key="roster" title={copy.roster} closeLabel={copy.close} onClose={() => setRosterOpen(false)} roster>
+          {board ? <PeopleList people={people} locale={locale} copy={copy} onOpen={openNote} onJoin={startProfile} /> : <p>{loadError ? copy.unavailable : copy.loading}</p>}
+        </BoardDialog>
+      )}
+
+      {selected && (
+        <BoardDialog key={selected.id} title={<bdi>{selected.title}</bdi>} closeLabel={copy.close} onClose={() => { if (!busy) setSelection(undefined); }}>
+          <NoteDetails note={selected} copy={copy} locale={locale} />
+          {selected.editable && (
+            <div className={styles.ownActions}>
+              {detailError && <p className={styles.formError} role="alert">{copy.errors[detailError]}</p>}
+              {confirmRemoval ? (
+                <>
+                  <p>{copy.confirmDelete}</p>
+                  <div className={styles.dialogActions}>
+                    <button type="button" className={styles.danger} disabled={busy} onClick={() => void removeNote(selected)}>{busy ? copy.saving : copy.delete}</button>
+                    <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setConfirmRemoval(false)}>{copy.cancel}</button>
+                  </div>
+                </>
+              ) : (
+                <div className={styles.dialogActions}>
+                  <button type="button" className="btn btn-ghost" onClick={() => startNote(selected)}>{copy.editTeam}</button>
+                  <button type="button" className={styles.textButton} onClick={() => setConfirmRemoval(true)}>{copy.delete}</button>
+                </div>
+              )}
+            </div>
+          )}
+        </BoardDialog>
+      )}
+
+      {editor && (
+        <BoardDialog key="editor" title={editor.note ? copy.edit : copy.add} closeLabel={copy.close} onClose={() => { if (!busy) setEditor(undefined); }}>
+          <BoardNoteForm copy={copy} note={editor.note} profile={myProfile} unteamed={people} busy={busy} onSave={saveNote} onCancel={() => setEditor(undefined)} />
+        </BoardDialog>
+      )}
+
+      {profileEditor && (
+        <BoardDialog key="profile" title={profileEditor.person ? copy.editProfile : copy.joinRoster} closeLabel={copy.close} onClose={() => { if (!busy) setProfileEditor(undefined); }}>
+          <BoardProfileForm copy={copy} person={profileEditor.person} busy={busy} onSave={saveProfile} onRemove={saveProfile} onCancel={() => setProfileEditor(undefined)} />
+        </BoardDialog>
+      )}
+    </div>
+  );
+}
