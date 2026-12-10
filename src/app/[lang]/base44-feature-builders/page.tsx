@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { WorkshopBoard } from "@/components/workshop/WorkshopBoard";
+import { getDict } from "@/content";
 import { isLocale } from "@/content/config";
-import { workshopBoardCopy, workshopBoardTitle } from "@/content/workshop-board";
+import { poolNoteCopy, workshopBoardCopy, workshopBoardTitle } from "@/content/workshop-board";
 
 export async function generateMetadata({
   params,
@@ -39,5 +40,5 @@ export default async function WorkshopBoardPage({
 }) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  return <WorkshopBoard locale={lang} />;
+  return <WorkshopBoard locale={lang} poolIdeas={poolNoteCopy(getDict(lang))} />;
 }

@@ -1,3 +1,5 @@
+import type { Dict } from "@/content";
+
 const en = {
   metadata: "The ideas and team-matching board for the Base44 workshop.",
   subtitle: "Share what you want to build and find people to build it with.",
@@ -24,6 +26,7 @@ const en = {
     full: "Full teams",
   },
   stage: { idea: "Idea stage", prototype: "Built in Base44" },
+  fromPool: "From the idea pool",
   teamwork: { open: "Open to teammates", closed: "Team set", full: "Full team", solo: "Working solo" },
   openNote: "Open note",
   noBoard: "The board is empty",
@@ -110,6 +113,7 @@ const he: typeof en = {
   filters: "סינון רעיונות",
   filter: { all: "כל הפתקים", open: "פתוחים לחיבורים", idea: "בשלב הרעיון", prototype: "כבר בנו ב־Base44", full: "צוותים מלאים" },
   stage: { idea: "בשלב הרעיון", prototype: "כבר בנו ב־Base44" },
+  fromPool: "רעיון מהמאגר",
   teamwork: { open: "פתוח לחיבורים", closed: "צוות סגור", full: "צוות מלא", solo: "עובד/ת לבד" },
   openNote: "פתיחת הפתק",
   noBoard: "הלוח עדיין ריק",
@@ -179,3 +183,11 @@ const he: typeof en = {
 export const workshopBoardCopy = { en, he };
 export const workshopBoardTitle = "Base44 Feature Builders";
 export type WorkshopBoardCopy = typeof en;
+
+export function poolNoteCopy(dict: Dict) {
+  const { ideaPool, ideaPoolBuild } = dict.workshop.fields;
+  return Object.fromEntries(ideaPool.map(({ id, title, body, build }) => [
+    id,
+    { title, description: build ? `${body}\n\n${ideaPoolBuild} ${build}` : body },
+  ]));
+}

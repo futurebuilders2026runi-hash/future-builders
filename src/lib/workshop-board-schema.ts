@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PoolIdeaId } from "./workshop-schema";
 
 export const TEAM_SIZE = 3;
 export const boardStages = ["idea", "prototype"] as const;
@@ -66,12 +67,14 @@ export type BoardProfile = z.infer<typeof profileInputSchema>;
 export type BoardNoteFields = z.output<typeof noteInputSchema>;
 export type BoardMutation = z.output<typeof boardMutationSchema>;
 
-export type BoardNote = Omit<BoardNoteFields, "phone"> & {
+export type BoardNote = Omit<BoardNoteFields, "phone" | "year"> & {
   id: string;
   version: number;
   phone?: string;
+  year?: BoardYear;
   participantId?: string;
   editable: boolean;
+  poolIdea?: PoolIdeaId;
 };
 
 export type BoardParticipant = {

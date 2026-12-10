@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { dirFor, type Locale } from "@/content/config";
-import { workshopBoardCopy, workshopBoardTitle, type WorkshopBoardCopy } from "@/content/workshop-board";
+import { workshopBoardCopy, workshopBoardTitle, type poolNoteCopy, type WorkshopBoardCopy } from "@/content/workshop-board";
 import {
   TEAM_SIZE, editKeyPattern,
   type BoardMutation, type BoardMutationError, type BoardNote, type BoardNoteFields,
@@ -56,16 +56,22 @@ function NoteCard({ note, copy, onOpen }: { note: BoardNote; copy: WorkshopBoard
   return (
     <button type="button" className={styles.note} data-stage={note.stage} onClick={onOpen}>
       <span className={styles.noteEdge} aria-hidden />
-      <span className={styles.noteStage}>{copy.stage[note.stage]}</span>
+      <span className={styles.noteStage}>{note.poolIdea ? copy.fromPool : copy.stage[note.stage]}</span>
       <strong className={styles.noteTitle} dir="auto">{note.title}</strong>
       <span className={styles.noteDescription} dir="auto">{note.description}</span>
-      <span className={styles.noteAuthor}>
-        <span className={styles.avatar} aria-hidden>{initials(note.name)}</span>
-        <span className={styles.authorText}>
-          <bdi>{note.name}</bdi>
-          <small><bdi>{[note.program, copy.years[note.year]].filter(Boolean).join(" · ")}</bdi></small>
+      {note.poolIdea ? (
+        <span className={styles.poolMembers}>
+          <bdi>{[note.name, ...note.members.map(({ name }) => name)].join(", ")}</bdi>
         </span>
-      </span>
+      ) : (
+        <span className={styles.noteAuthor}>
+          <span className={styles.avatar} aria-hidden>{initials(note.name)}</span>
+          <span className={styles.authorText}>
+            <bdi>{note.name}</bdi>
+            <small><bdi>{[note.program, note.year && copy.years[note.year]].filter(Boolean).join(" · ")}</bdi></small>
+          </span>
+        </span>
+      )}
       <span className={styles.noteFooter}>
         <TeamStatus note={note} copy={copy} />
         <span className={styles.noteCapacity} dir="ltr">{note.members.length + 1}/{TEAM_SIZE}</span>
@@ -134,16 +140,18 @@ function NoteDetails({ note, copy, locale }: { note: BoardNote; copy: WorkshopBo
   return (
     <>
       <div className={styles.detailBadges}>
-        <span className={styles.noteStage} data-stage={note.stage}>{copy.stage[note.stage]}</span>
+        <span className={styles.noteStage} data-stage={note.stage}>{note.poolIdea ? copy.fromPool : copy.stage[note.stage]}</span>
         <TeamStatus note={note} copy={copy} />
       </div>
-      <div className={styles.detailAuthor}>
-        <span className={styles.avatar} aria-hidden>{initials(note.name)}</span>
-        <div>
-          <strong><bdi>{note.name}</bdi></strong>
-          <p><bdi>{[note.program, copy.years[note.year]].filter(Boolean).join(" · ")}</bdi></p>
+      {!note.poolIdea && (
+        <div className={styles.detailAuthor}>
+          <span className={styles.avatar} aria-hidden>{initials(note.name)}</span>
+          <div>
+            <strong><bdi>{note.name}</bdi></strong>
+            <p><bdi>{[note.program, note.year && copy.years[note.year]].filter(Boolean).join(" · ")}</bdi></p>
+          </div>
         </div>
-      </div>
+      )}
       <p className={styles.detailDescription} dir="auto">{note.description}</p>
       <div className={styles.detailTeam}>
         <div>
@@ -157,14 +165,19 @@ function NoteDetails({ note, copy, locale }: { note: BoardNote; copy: WorkshopBo
           ))}
         </ul>
       </div>
-      <a className={styles.whatsapp} href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-        {copy.contact}<span aria-hidden>↗</span>
-      </a>
+      {!note.poolIdea && (
+        <a className={styles.whatsapp} href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+          {copy.contact}<span aria-hidden>↗</span>
+        </a>
+      )}
     </>
   );
 }
 
-export function WorkshopBoard({ locale }: { locale: Locale }) {
+export function WorkshopBoard({ locale, poolIdeas }: {
+  locale: Locale;
+  poolIdeas: ReturnType<typeof poolNoteCopy>;
+}) {
   const copy = workshopBoardCopy[locale];
   const direction = dirFor(locale);
   const [board, setBoard] = useState<BoardData>();
@@ -216,7 +229,10 @@ export function WorkshopBoard({ locale }: { locale: Locale }) {
     };
   }, [refresh]);
 
-  const notes = board?.notes ?? [];
+  const notes = (board?.notes ?? []).map((note) => {
+    const idea = note.poolIdea ? poolIdeas[note.poolIdea] : undefined;
+    return idea ? { ...note, ...idea } : note;
+  });
   const people = board?.unteamed ?? [];
   const myProfile = people.find((person) => person.editable);
   const visibleNotes = notes.filter((note) => matchesFilter(note, filter));

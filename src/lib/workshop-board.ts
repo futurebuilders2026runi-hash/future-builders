@@ -15,8 +15,8 @@ import {
 import { WORKSHOP_ID } from "./workshop-schema";
 
 type StoredNote = Omit<BoardNote, "editable" | "phone"> & {
-  editKeyHash: string;
-  phone: string;
+  editKeyHash?: string;
+  phone?: string;
   /** Notes posted before the board switched to Reichman-only can still carry this field. */
   school?: string;
 };
@@ -126,14 +126,17 @@ function toBoard({ notes, profiles }: BoardContent, editKeyHash = ""): WorkshopB
   const assignments = teamAssignments(notes);
   const publicNotes = notes.flatMap((note): BoardNote[] => {
     const { editKeyHash: ownerHash, phone, school: _school, ...content } = note;
-    const editable = ownerHash === editKeyHash;
+    const editable = !note.poolIdea && ownerHash === editKeyHash;
     if (!editable && !isVisible(note, assignments)) return [];
     return [{ ...content, editable, phone: editable ? phone : undefined }];
   });
   const noteByParticipant = new Map(
     publicNotes.filter((note) => note.participantId).map((note) => [note.participantId, note.id]),
   );
-  const teamNames = new Set(notes.flatMap((note) => note.members.map((member) => normalizeBoardName(member.name))));
+  const teamNames = new Set(notes.flatMap((note) => [
+    ...(note.poolIdea ? [note.name] : []),
+    ...note.members.map((member) => member.name),
+  ]).map(normalizeBoardName));
   const unteamed: BoardParticipant[] = profiles
     .filter((entry) => !assignments.has(entry.id) && !teamNames.has(normalizeBoardName(entry.name)))
     .map((entry) => ({
@@ -145,7 +148,7 @@ function toBoard({ notes, profiles }: BoardContent, editKeyHash = ""): WorkshopB
       editable: entry.editKeyHash === editKeyHash,
     }));
   for (const note of publicNotes) {
-    if (note.participantId || note.members.length || teamNames.has(normalizeBoardName(note.name))) continue;
+    if (!note.year || note.participantId || note.members.length || teamNames.has(normalizeBoardName(note.name))) continue;
     unteamed.push({
       id: note.id,
       name: note.name,
@@ -165,7 +168,7 @@ export async function getWorkshopBoard(editKey?: string) {
 export async function getWorkshopContact(id: string) {
   const { notes } = await loadState(restConfig());
   const note = notes.find((entry) => entry.id === id);
-  if (!note || !isVisible(note, teamAssignments(notes))) return null;
+  if (!note?.phone || note.poolIdea || !isVisible(note, teamAssignments(notes))) return null;
   return { phone: note.phone, title: note.title };
 }
 
@@ -217,6 +220,7 @@ function applyChange(
   if (change.action === "join" || change.action === "leave") return applyProfileChange(state, change, editKeyHash);
   const { notes, profiles } = state;
   const existing = notes.find(({ id }) => id === change.id);
+  if (existing?.poolIdea) return { error: "forbidden" };
   if (change.action === "create") {
     if (existing) return existing.editKeyHash === editKeyHash ? { content: state } : { error: "forbidden" };
   } else {
@@ -240,7 +244,7 @@ function applyChange(
   }
 
   const assignedNames = new Set(notes
-    .filter((note) => note.id !== change.id && note.members.length)
+    .filter((note) => note.id !== change.id && !note.poolIdea && note.members.length)
     .flatMap((note) => [note.name, ...note.members.map((member) => member.name)])
     .map(normalizeBoardName));
   const names = new Set([normalizeBoardName(data.name)]);

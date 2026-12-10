@@ -312,6 +312,19 @@
 .authorText small, .personInfo small { color: var(--muted-fg); font-size: .69rem; font-weight: 400; }
 .authorText small { display: flex; }
 
+.poolMembers {
+  display: -webkit-box;
+  margin-block-start: auto;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--color-navy);
+  font-size: .78rem;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .noteFooter {
   display: flex;
   align-items: center;
