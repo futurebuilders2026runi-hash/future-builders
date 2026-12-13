@@ -24,7 +24,7 @@ export function Events({ locale, dict }: { locale: Locale; dict: Dict }) {
           {upcomingEvents.map((event, i) => {
             const t = events.items[event.key];
             const href = event.url ?? (event.path ? `/${locale}${event.path}` : null);
-            const image = (
+            const image = event.image && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={event.image}
@@ -47,16 +47,16 @@ export function Events({ locale, dict }: { locale: Locale; dict: Dict }) {
                 {/* Image first: on the right in Hebrew, on the left in English */}
                 <article
                   className={`grid overflow-hidden rounded-3xl border border-line bg-white shadow-[0_30px_60px_-44px_rgb(11_42_107/0.45)] ${
-                    event.poster ? "md:grid-cols-[0.9fr_1.1fr]" : "md:grid-cols-[1.1fr_1fr]"
+                    image ? (event.poster ? "md:grid-cols-[0.9fr_1.1fr]" : "md:grid-cols-[1.1fr_1fr]") : ""
                   }`}
                 >
-                  {href ? (
+                  {image && (href ? (
                     <CardLink href={href} external={!!event.url} tabIndex={-1} className="block bg-ink">
                       {image}
                     </CardLink>
                   ) : (
                     <div className="bg-ink">{image}</div>
-                  )}
+                  ))}
 
                   <div className="flex flex-col p-5 text-center sm:p-7 md:text-start">
                     <span className="mx-auto inline-flex w-fit items-center gap-2 rounded-full border border-line bg-cloud px-3 py-1 text-xs font-medium text-brand md:mx-0">
@@ -87,13 +87,15 @@ export function Events({ locale, dict }: { locale: Locale; dict: Dict }) {
                       </ul>
                     )}
 
-                    <div className="mt-4 space-y-3">
-                      {t.body.map((paragraph) => (
-                        <p key={paragraph} className="text-[0.9375rem] leading-relaxed text-(--muted-fg)">
-                          {paragraph}
-                        </p>
-                      ))}
-                    </div>
+                    {t.body.length > 0 && (
+                      <div className="mt-4 space-y-3">
+                        {t.body.map((paragraph) => (
+                          <p key={paragraph} className="text-[0.9375rem] leading-relaxed text-(--muted-fg)">
+                            {paragraph}
+                          </p>
+                        ))}
+                      </div>
+                    )}
 
                     {t.perk && (
                       <p className="mt-4 text-sm font-semibold">

@@ -306,6 +306,18 @@ export const he: Dict = {
     eyebrow: "אירועים",
     title: "אירועים קרובים",
     items: {
+      "claude-workshop": {
+        badge: "סדנה",
+        title: "סדנת Claude",
+        tagline: "",
+        date: "",
+        venue: "",
+        body: [],
+        perk: "",
+        details: [],
+        cta: "הרשמה נפתחת בקרוב",
+        imageAlt: "סדנת Claude",
+      },
       "base44-workshop": {
         badge: "סדנה מעשית",
         title: "סדנה מעשית עם Base44",

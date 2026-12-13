@@ -179,10 +179,12 @@ export const conference = {
  * Text for each key lives in the dictionaries under `events.items`.
  */
 export type ClubEvent = {
-  key: "future-of-ai" | "stripe-community" | "base44-workshop";
-  image: string;
-  /** Confirmed event date in Israel, YYYY-MM-DD. Undated entries stay off upcoming events. */
+  key: "future-of-ai" | "stripe-community" | "base44-workshop" | "claude-workshop";
+  image?: string;
+  /** Confirmed event date in Israel, YYYY-MM-DD. */
   date?: string;
+  /** Show an announced event before its date is confirmed. */
+  announced?: boolean;
   /** Internal page (prefixed with the locale) … */
   path?: string;
   /** … or an external site, opened in a new tab. */
@@ -195,6 +197,7 @@ export type ClubEvent = {
 
 export const clubEvents: ClubEvent[] = [
   { key: "base44-workshop", date: "2026-12-23", image: "/events/base44-workshop.jpg", path: "/base44-workshop", poster: true },
+  { key: "claude-workshop", announced: true },
   { key: "future-of-ai", date: conference.date, image: conference.ogImage, path: conference.path },
   { key: "stripe-community", image: "/events/stripe-community-tlv.jpg", url: "https://www.stripecommunity.com/", focus: "left" },
 ];

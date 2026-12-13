@@ -312,6 +312,18 @@ export const en = {
     eyebrow: "Events",
     title: "Upcoming events",
     items: {
+      "claude-workshop": {
+        badge: "Workshop",
+        title: "Claude workshop",
+        tagline: "",
+        date: "",
+        venue: "",
+        body: [],
+        perk: "",
+        details: [],
+        cta: "Registration opens soon",
+        imageAlt: "Claude workshop",
+      },
       "base44-workshop": {
         badge: "Hands-on workshop",
         title: "Hands-on workshop with Base44",

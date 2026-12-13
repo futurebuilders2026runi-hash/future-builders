@@ -14,6 +14,6 @@ export function isUpcomingDate(date: string | undefined, now = new Date()) {
 
 export function getUpcomingEvents(now = new Date()) {
   return clubEvents
-    .filter((event) => isUpcomingDate(event.date, now))
-    .sort((a, b) => a.date!.localeCompare(b.date!));
+    .filter((event) => event.date ? isUpcomingDate(event.date, now) : event.announced)
+    .sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"));
 }
