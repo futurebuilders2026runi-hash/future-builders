@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Reveal } from "../Reveal";
-import { companyPartners, partners } from "@/content/config";
+import { companyPartners, learningResources, partners } from "@/content/config";
 import { PartnerCard } from "../PartnerCard";
 import type { Dict } from "@/content";
 import type { Locale } from "@/content/config";
@@ -77,7 +77,28 @@ export function Industry({ locale, dict }: { locale: Locale; dict: Dict }) {
           <div className="mt-10">
             <h3 className="mb-2 text-base font-medium text-brand">{industry.communityLabel}</h3>
             {partners.map((partner) => (
-              <Reveal key={partner.id}><PartnerCard partner={partner} locale={locale} /></Reveal>
+              <Reveal key={partner.id}>
+                {learningResources
+                  .filter((resource) => resource.homeBefore === partner.id)
+                  .map((resource) => (
+                    <article key={resource.id} className="partner-resource" aria-labelledby={`home-${resource.id}`}>
+                      <div className="partner-resource-person">
+                        <h3 id={`home-${resource.id}`}>{resource.home.name[locale]}</h3>
+                        <p className="partner-resource-role">{resource.home.role[locale]}</p>
+                        <p className="partner-resource-name" dir="ltr">{resource.source}</p>
+                      </div>
+                      <div className="partner-resource-body">
+                        <p className="partner-resource-description">{resource.home.description[locale]}</p>
+                        {/* A full page load: the radar page streams in, so client-side navigation
+                            would try to jump to the anchor before the course has rendered. */}
+                        <a href={`/${locale}/ai-radar#${resource.anchor}`} className="partner-resource-link">
+                          {resource.home.cta[locale]}
+                        </a>
+                      </div>
+                    </article>
+                  ))}
+                <PartnerCard partner={partner} locale={locale} />
+              </Reveal>
             ))}
           </div>
         )}

@@ -210,3 +210,133 @@ export const clubEvents: ClubEvent[] = [
 export const clubApplicationsOpen = false;
 
 export const workshopRegistrationOpen = false;
+
+export type LearningResource = {
+  id: string;
+  /** Anchor on the AI Radar page, linked from the home page community list. */
+  anchor: string;
+  url: string;
+  /** Who publishes it, shown in small type on the home page row. */
+  source: string;
+  eyebrow: Record<Locale, string>;
+  title: string;
+  subtitle: Record<Locale, string>;
+  intro: Record<Locale, string>;
+  syllabus: { title: Record<Locale, string>; body: Record<Locale, string> }[];
+  tip: { title: Record<Locale, string>; body: Record<Locale, string> };
+  courseCta: Record<Locale, string>;
+  videos: { url: string; image: string; label: Record<Locale, string>; title: Record<Locale, string>; meta: string }[];
+  /** The row shown on the home page, directly above `homeBefore`'s partner row. */
+  home: { name: Record<Locale, string>; role: Record<Locale, string>; description: Record<Locale, string>; cta: Record<Locale, string> };
+  homeBefore: string;
+};
+
+/**
+ * Learning resources featured in the AI Radar knowledge hub. Thumbnails are the
+ * lectures' own YouTube thumbnails, saved locally in /public/knowledge.
+ */
+export const learningResources: LearningResource[] = [
+  {
+    id: "stanford-cs329z",
+    anchor: "stanford-cs329z",
+    url: "https://cs329z.stanford.edu/",
+    source: "Stanford University",
+    eyebrow: {
+      he: "קורס חינמי · אוניברסיטת סטנפורד · סתיו 2026",
+      en: "Free course · Stanford University · Fall 2026",
+    },
+    title: "CS329Z: Engineering AI Agents",
+    subtitle: {
+      he: "הקורס של סטנפורד לבניית סוכני AI, פתוח עכשיו לצפייה בחינם",
+      en: "Stanford's course on building AI agents, now free to watch",
+    },
+    intro: {
+      he: "קורס לתארים מתקדמים בהנחיית Diyi Yang, Michael Ryan ו-John Yang, הזמין עכשיו לכולם: 19 הרצאות מוקלטות, 17 מצגות וחומרי קריאה עדכניים. הקורס מתחיל ביסודות של בניית סוכן מאפס ומגיע עד לפירוק הארכיטקטורה של Claude Code.",
+      en: "A graduate course taught by Diyi Yang, Michael Ryan and John Yang, now open to everyone: 19 recorded lectures, 17 slide decks and up-to-date readings. It goes from the basics of building an agent from scratch all the way to taking apart the architecture of Claude Code.",
+    },
+    syllabus: [
+      {
+        title: { he: "יסודות ותשתית", en: "Foundations & infrastructure" },
+        body: {
+          he: "האנטומיה של סוכן, עקרונות LLM למפתחים (Decoding, Context Engineering ו-Structured I/O), בניית RAG מקצה לקצה וחיבור לכלים דרך Function Calling ו-MCP.",
+          en: "The anatomy of an agent, LLM principles for developers (decoding, context engineering and structured I/O), end-to-end RAG, and connecting tools through function calling and MCP.",
+        },
+      },
+      {
+        title: { he: "ארכיטקטורה ובניית סוכנים", en: "Architecture & building agents" },
+        body: {
+          he: "הדגמות מעשיות ב-DSPy וב-LangGraph, תבניות עבודה כמו ReAct ו-CodeAct, ניהול Context, ארכיטקטורות זיכרון, תיאום מערכות Multi-Agent (כולל A2A) ואופטימיזציה של פרומפטים ומשקולות.",
+          en: "Hands-on demos in DSPy and LangGraph, patterns such as ReAct and CodeAct, context management, memory architectures, multi-agent coordination (including A2A), and prompt and weight optimization.",
+        },
+      },
+      {
+        title: { he: "דאטה, הערכה ואבטחה", en: "Data, evals & security" },
+        body: {
+          he: "איסוף דאטה מ-Traces, תכנון בנצ'מרקים, LLM-as-Judge וההטיות שבמדידה, והרצאה ייעודית על אבטחת סוכנים: Prompt Injection, Sandboxing ו-Guardrails.",
+          en: "Collecting data from traces, designing benchmarks, LLM-as-judge and measurement bias, plus a dedicated lecture on agent security: prompt injection, sandboxing and guardrails.",
+        },
+      },
+      {
+        title: { he: "הרצאות אורח", en: "Guest lectures" },
+        body: {
+          he: "היוצרים של Terminal-Bench ו-SWE-bench מסבירים איך מעריכים סוכנים בעולם האמיתי, ושיחה פתוחה עם Andrew Ng.",
+          en: "The creators of Terminal-Bench and SWE-bench on evaluating agents in the real world, and an open conversation with Andrew Ng.",
+        },
+      },
+      {
+        title: { he: "סוכני קוד וסוכנים יוזמים", en: "Coding & proactive agents" },
+        body: {
+          he: "פירוק הארכיטקטורה של Claude Code, SWE-agent ו-OpenHands, ודיון ב-Proactive Agents: מתי סוכן אישי צריך ליזום פעולה במקום לחכות לבקשה.",
+          en: "Taking apart Claude Code, SWE-agent and OpenHands, and a discussion of proactive agents: when should a personal agent act on its own instead of waiting to be asked?",
+        },
+      },
+    ],
+    tip: {
+      title: { he: "מאיפה להתחיל?", en: "Where to start?" },
+      body: {
+        he: "רוצים להבין את התחום בצורה רוחבית, בלי לכתוב קוד? התחילו מהרצאת המבוא ועברו ישר להרצאות על סוכני קוד ועל סוכנים יוזמים.",
+        en: "Want a broad understanding of the field without writing code? Start with the intro lecture, then jump straight to the lectures on coding agents and proactive agents.",
+      },
+    },
+    courseCta: {
+      he: "לאתר הקורס: כל ההקלטות, המצגות וחומרי הקריאה",
+      en: "Course website: all recordings, slides and readings",
+    },
+    videos: [
+      {
+        url: "https://youtu.be/DGI4vucR71w",
+        image: "/knowledge/cs329z-lecture-1.jpg",
+        label: { he: "הרצאת המבוא", en: "Intro lecture" },
+        title: { he: "מה הם סוכני AI?", en: "What are AI agents?" },
+        meta: "Lecture 1 · Diyi Yang",
+      },
+      {
+        url: "https://youtu.be/kx6314HoVPI",
+        image: "/knowledge/cs329z-coding-agents.jpg",
+        label: { he: "סוכני קוד", en: "Coding agents" },
+        title: { he: "איך עובדים Claude Code ו-SWE-agent", en: "How Claude Code and SWE-agent work" },
+        meta: "Lecture 15 · John Yang",
+      },
+      {
+        url: "https://youtu.be/qGPH0rxoBwE",
+        image: "/knowledge/cs329z-proactive-agents.jpg",
+        label: { he: "סוכנים יוזמים", en: "Proactive agents" },
+        title: { he: "מתי סוכן צריך ליזום בעצמו?", en: "When should AI act on its own?" },
+        meta: "Lecture 16 · Diyi Yang",
+      },
+    ],
+    home: {
+      name: { he: "קורס חינמי מסטנפורד", en: "A free Stanford course" },
+      role: {
+        he: "CS329Z: Engineering AI Agents · 19 הרצאות מוקלטות",
+        en: "CS329Z: Engineering AI Agents · 19 recorded lectures",
+      },
+      description: {
+        he: "הקורס של סטנפורד לבניית סוכני AI פתוח עכשיו לצפייה בחינם, מהיסודות ועד לפירוק הארכיטקטורה של Claude Code. ריכזנו במרכז הידע את הסילבוס, נקודת התחלה מומלצת וההרצאות שכדאי לראות.",
+        en: "Stanford's course on building AI agents is now free to watch, from the basics to taking apart Claude Code. Our knowledge hub has the syllabus, a recommended starting point and the lectures worth watching.",
+      },
+      cta: { he: "לקורס במרכז הידע", en: "See it in the knowledge hub" },
+    },
+    homeBefore: "itay-hacmon",
+  },
+];

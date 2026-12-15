@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { contact, isLocale, partners } from "@/content/config";
+import { contact, isLocale, learningResources, partners } from "@/content/config";
 import { PartnerCard } from "@/components/PartnerCard";
+import { LearningResourceCard } from "@/components/LearningResourceCard";
+import { ScrollToHash } from "@/components/ScrollToHash";
 import { radarCopy } from "@/content/radar";
 import { radarData, featuredContent, queryFromParams } from "@/lib/radar/data";
 import { jsonLd, displayDate } from "@/lib/radar/domain";
@@ -187,6 +189,14 @@ export default async function RadarPage({
       <RadarExplorer locale={lang} initial={data} initialQuery={query}>
         {story && <RadarLead story={story} sideStories={sideStories} locale={lang} />}
       </RadarExplorer>
+      <ScrollToHash />
+      {learningResources.length > 0 && (
+        <section className="shell grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 pt-12" aria-label={lang === "he" ? "מומלץ ללמידה" : "Recommended learning"}>
+          {learningResources.map((resource) => (
+            <LearningResourceCard key={resource.id} resource={resource} locale={lang} />
+          ))}
+        </section>
+      )}
       <section className="shell py-12" aria-label={lang === "he" ? "מהקהילה, למי שבונה" : "From the community, for builders"}>
         {partners.map((partner) => <PartnerCard key={partner.id} partner={partner} locale={lang} />)}
       </section>
