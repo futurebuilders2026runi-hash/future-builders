@@ -614,6 +614,15 @@ button.radar-tag:hover { border-color: var(--color-accent); color: var(--color-a
   color: var(--page-fg);
   text-align: start;
 }
+/* A featured row (e.g. a new learning resource) stands out from the plain list. */
+.partner-resource-featured {
+  margin-block: .5rem;
+  padding-inline: 1.25rem;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 30%, var(--color-line));
+  border-radius: 1rem;
+  background: linear-gradient(to left, color-mix(in oklab, var(--color-accent) 6%, white), white);
+}
+.partner-resource-featured + .partner-resource { border-top: 0; }
 .partner-resource h3 { font-size: 1.125rem; font-weight: 500; line-height: 1.5; }
 .partner-resource-role { margin-top: .35rem; max-width: 24rem; font-size: .875rem; line-height: 1.8; color: var(--muted-fg); }
 .partner-resource-name { width: fit-content; margin-top: .55rem; font-size: .8125rem; color: var(--muted-fg); }

@@ -13,7 +13,13 @@ export function LearningResourceCard({ resource, locale }: { resource: LearningR
       {/* min-w-0 on grid children: long LTR terms must wrap, not widen the column */}
       <div className="grid gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-12">
         <div className="min-w-0">
-          <p className="text-xs font-medium tracking-wide text-accent">{resource.eyebrow[locale]}</p>
+          <div className="flex items-center gap-3">
+            {resource.logo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={resource.logo} alt={resource.source} width={56} height={56} className="h-14 w-14 shrink-0" />
+            )}
+            <p className="text-xs font-medium tracking-wide text-accent">{resource.eyebrow[locale]}</p>
+          </div>
           <h2 id={`${resource.anchor}-title`} dir="ltr" className="h2 mt-3 break-words text-start text-brand rtl:text-right">
             {resource.title}
           </h2>

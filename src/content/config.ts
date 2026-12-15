@@ -218,6 +218,8 @@ export type LearningResource = {
   url: string;
   /** Who publishes it, shown in small type on the home page row. */
   source: string;
+  /** Publisher's logo, shown beside the title on the home page and in the hub. */
+  logo?: string;
   eyebrow: Record<Locale, string>;
   title: string;
   subtitle: Record<Locale, string>;
@@ -227,7 +229,13 @@ export type LearningResource = {
   courseCta: Record<Locale, string>;
   videos: { url: string; image: string; label: Record<Locale, string>; title: Record<Locale, string>; meta: string }[];
   /** The row shown on the home page, directly above `homeBefore`'s partner row. */
-  home: { name: Record<Locale, string>; role: Record<Locale, string>; description: Record<Locale, string>; cta: Record<Locale, string> };
+  home: {
+    badge: Record<Locale, string>;
+    name: Record<Locale, string>;
+    role: Record<Locale, string>;
+    description: Record<Locale, string>;
+    cta: Record<Locale, string>;
+  };
   homeBefore: string;
 };
 
@@ -241,6 +249,7 @@ export const learningResources: LearningResource[] = [
     anchor: "stanford-cs329z",
     url: "https://cs329z.stanford.edu/",
     source: "Stanford University",
+    logo: "/knowledge/stanford-seal.png",
     eyebrow: {
       he: "קורס חינמי · אוניברסיטת סטנפורד · סתיו 2026",
       en: "Free course · Stanford University · Fall 2026",
@@ -326,11 +335,10 @@ export const learningResources: LearningResource[] = [
       },
     ],
     home: {
+      badge: { he: "חדש במרכז הידע", en: "New in the knowledge hub" },
       name: { he: "קורס חינמי מסטנפורד", en: "A free Stanford course" },
-      role: {
-        he: "CS329Z: Engineering AI Agents · 19 הרצאות מוקלטות",
-        en: "CS329Z: Engineering AI Agents · 19 recorded lectures",
-      },
+      // Shown after the course title, which is rendered as its own LTR segment.
+      role: { he: "19 הרצאות מוקלטות", en: "19 recorded lectures" },
       description: {
         he: "הקורס של סטנפורד לבניית סוכני AI פתוח עכשיו לצפייה בחינם, מהיסודות ועד לפירוק הארכיטקטורה של Claude Code. ריכזנו במרכז הידע את הסילבוס, נקודת התחלה מומלצת וההרצאות שכדאי לראות.",
         en: "Stanford's course on building AI agents is now free to watch, from the basics to taking apart Claude Code. Our knowledge hub has the syllabus, a recommended starting point and the lectures worth watching.",

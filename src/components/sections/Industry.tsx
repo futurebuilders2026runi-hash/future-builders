@@ -81,18 +81,30 @@ export function Industry({ locale, dict }: { locale: Locale; dict: Dict }) {
                 {learningResources
                   .filter((resource) => resource.homeBefore === partner.id)
                   .map((resource) => (
-                    <article key={resource.id} className="partner-resource" aria-labelledby={`home-${resource.id}`}>
-                      <div className="partner-resource-person">
-                        <h3 id={`home-${resource.id}`}>{resource.home.name[locale]}</h3>
-                        <p className="partner-resource-role">{resource.home.role[locale]}</p>
-                        <p className="partner-resource-name" dir="ltr">{resource.source}</p>
+                    <article key={resource.id} className="partner-resource partner-resource-featured" aria-labelledby={`home-${resource.id}`}>
+                      <div className="partner-resource-person flex items-start gap-4">
+                        {resource.logo && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={resource.logo} alt={resource.source} width={64} height={64} loading="lazy" className="h-16 w-16 shrink-0" />
+                        )}
+                        <div className="min-w-0">
+                          <span className="mb-2 inline-block rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-semibold text-accent">
+                            {resource.home.badge[locale]}
+                          </span>
+                          <h3 id={`home-${resource.id}`}>{resource.home.name[locale]}</h3>
+                          <p className="partner-resource-role">
+                            <bdi dir="ltr">{resource.title}</bdi> · {resource.home.role[locale]}
+                          </p>
+                          <p className="partner-resource-name" dir="ltr">{resource.source}</p>
+                        </div>
                       </div>
                       <div className="partner-resource-body">
                         <p className="partner-resource-description">{resource.home.description[locale]}</p>
                         {/* A full page load: the radar page streams in, so client-side navigation
                             would try to jump to the anchor before the course has rendered. */}
-                        <a href={`/${locale}/ai-radar#${resource.anchor}`} className="partner-resource-link">
+                        <a href={`/${locale}/ai-radar#${resource.anchor}`} className="btn btn-primary mt-4 w-full sm:w-auto">
                           {resource.home.cta[locale]}
+                          <span aria-hidden className="rtl:-scale-x-100">→</span>
                         </a>
                       </div>
                     </article>
