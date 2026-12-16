@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getUpcomingEvents, isUpcomingDate } from "../src/lib/events";
 
-test("upcoming events include announced workshops and exclude past events and undated communities", () => {
+test("upcoming events include scheduled workshops and exclude past events and undated communities", () => {
   assert.deepEqual(
     getUpcomingEvents(new Date("2026-10-28T12:00:00Z")).map((event) => event.key),
     ["base44-workshop", "claude-workshop"],
@@ -17,6 +17,7 @@ test("events expire at midnight in Israel, regardless of the server timezone", (
     getUpcomingEvents(new Date("2026-12-23T22:00:00Z")).map((event) => event.key),
     ["claude-workshop"],
   );
+  assert.deepEqual(getUpcomingEvents(new Date("2027-01-03T22:00:00Z")), []);
 });
 
 test("confirmed future events are ordered by date", () => {

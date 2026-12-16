@@ -3,6 +3,7 @@ import Link from "next/link";
 import { radarCopy } from "@/content/radar";
 import { notFound } from "next/navigation";
 import { AdminLogin } from "@/components/admin/AdminLogin";
+import { ClaudeRegistrationsPanel } from "@/components/admin/ClaudeRegistrationsPanel";
 import { AdminControls } from "@/components/admin/AdminControls";
 import { LinkStatsPanel } from "@/components/admin/LinkStatsPanel";
 import { WorkshopRegistrationsPanel } from "@/components/admin/WorkshopRegistrationsPanel";
@@ -11,7 +12,8 @@ import { degreeValues, yearValues, type ApplicationRecord } from "@/lib/applicat
 import { adminConfigured, isAdmin } from "@/lib/admin-auth";
 import { listApplications } from "@/lib/applications";
 import { getLinkStats, type LinkStats } from "@/lib/link-events";
-import { listWorkshopRegistrations } from "@/lib/workshop-registrations";
+import { listClaudeRegistrations, listWorkshopRegistrations } from "@/lib/workshop-registrations";
+import type { ClaudeRegistrationRecord } from "@/lib/claude-registration-schema";
 import type { WorkshopRecord } from "@/lib/workshop-schema";
 
 export const runtime = "nodejs";
@@ -32,12 +34,16 @@ export default async function AdminPage({ params }: { params: Promise<{ lang: st
   let loadError = false;
   let linkStats: LinkStats | null = null;
   let workshopRegs: WorkshopRecord[] | null = null;
+  let claudeRegs: ClaudeRegistrationRecord[] | null = null;
   if (authenticated) {
-    const [apps, stats, workshop] = await Promise.allSettled([
+    const [apps, stats, workshop, claude] = await Promise.allSettled([
       listApplications(),
       getLinkStats("future-of-ai"),
       listWorkshopRegistrations(),
+      listClaudeRegistrations(),
     ]);
+    if (claude.status === "fulfilled") claudeRegs = claude.value;
+    else console.error("[future-builders] failed to load Claude registrations", claude.reason);
     if (workshop.status === "fulfilled") workshopRegs = workshop.value;
     else console.error("[future-builders] failed to load workshop registrations", workshop.reason);
     if (apps.status === "fulfilled") applications = apps.value;
@@ -65,6 +71,7 @@ export default async function AdminPage({ params }: { params: Promise<{ lang: st
           {authenticated && <div className="flex flex-wrap gap-3"><Link className="btn btn-primary" href={`/${lang}/admin/ai-radar`}>{radarCopy[lang].adminLink}</Link><AdminControls dict={dict} /></div>}
         </div>
 
+        {authenticated && <ClaudeRegistrationsPanel locale={lang} registrations={claudeRegs} />}
         {authenticated && <WorkshopRegistrationsPanel dict={dict} locale={lang} registrations={workshopRegs} />}
         {authenticated && <LinkStatsPanel dict={dict} locale={lang} stats={linkStats} />}
 

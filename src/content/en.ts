@@ -314,15 +314,15 @@ export const en = {
     items: {
       "claude-workshop": {
         badge: "Workshop",
-        title: "Claude workshop",
-        tagline: "",
-        date: "",
-        venue: "",
+        title: "Claude Foundations Workshop",
+        tagline: "Beyond the Prompt",
+        date: "03.01.2027 · 17:30",
+        venue: "Reichman University",
         body: [],
         perk: "",
         details: [],
-        cta: "Registration opens soon",
-        imageAlt: "Claude workshop",
+        cta: "Register for the workshop",
+        imageAlt: "Beyond the Prompt · Future Builders × Claude",
       },
       "base44-workshop": {
         badge: "Hands-on workshop",

@@ -195,9 +195,15 @@ export type ClubEvent = {
   poster?: boolean;
 };
 
+export const claudeWorkshop = {
+  date: "2027-01-03",
+  path: "/claude-workshop",
+  image: "/events/claude-workshop.png",
+};
+
 export const clubEvents: ClubEvent[] = [
   { key: "base44-workshop", date: "2026-12-23", image: "/events/base44-workshop.jpg", path: "/base44-workshop", poster: true },
-  { key: "claude-workshop", announced: true },
+  { key: "claude-workshop", ...claudeWorkshop, poster: true },
   { key: "future-of-ai", date: conference.date, image: conference.ogImage, path: conference.path },
   { key: "stripe-community", image: "/events/stripe-community-tlv.jpg", url: "https://www.stripecommunity.com/", focus: "left" },
 ];
