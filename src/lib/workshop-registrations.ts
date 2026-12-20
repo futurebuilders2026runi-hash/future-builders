@@ -3,7 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import type { ClaudeRegistration, ClaudeRegistrationRecord } from "./claude-registration-schema";
+import type { ClaudeRegistrationRecord } from "./claude-registration-schema";
 import {
   WORKSHOP_ID,
   poolIdeaIds,
@@ -31,24 +31,6 @@ function storageConfig(table = "workshop_registrations") {
 
 const claudeTable = "claude_workshop_registrations";
 const claudeFile = () => path.join(process.cwd(), ".data", "claude-workshop-registrations.jsonl");
-
-export async function saveClaudeRegistration(data: ClaudeRegistration): Promise<void> {
-  const config = storageConfig(claudeTable);
-  if (config) {
-    const response = await fetch(`${config.endpoint}?on_conflict=email`, {
-      method: "POST",
-      headers: { ...config.headers, "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" },
-      body: JSON.stringify(data),
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!response.ok) throw new Error(`Claude registration insert failed (${response.status})`);
-    return;
-  }
-  const file = claudeFile();
-  await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-  const record = { ...data, id: randomUUID(), submittedAt: new Date().toISOString() };
-  await appendFile(file, `${JSON.stringify(record)}\n`, { mode: 0o600 });
-}
 
 export async function listClaudeRegistrations(): Promise<ClaudeRegistrationRecord[]> {
   const config = storageConfig(claudeTable);

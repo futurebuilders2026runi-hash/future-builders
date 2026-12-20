@@ -197,7 +197,7 @@ export type ClubEvent = {
 
 export const claudeWorkshop = {
   date: "2027-01-03",
-  path: "/claude-workshop",
+  url: "https://luma.com/claude-p33h",
   image: "/events/claude-workshop.png",
 };
 
